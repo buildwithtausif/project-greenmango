@@ -6,6 +6,7 @@ import { blogPost } from "./documents/blogPost";
 import { project } from "./documents/project";
 import { siteSeoSettings } from "./documents/siteSeoSettings";
 import { homePageSettings } from "./documents/homePageSettings";
+import { readingItem } from "./documents/readingItem";
 
 export const schemaTypes = [
   seoMeta,
@@ -16,4 +17,5 @@ export const schemaTypes = [
   project,
   siteSeoSettings,
   homePageSettings,
+  readingItem,
 ];

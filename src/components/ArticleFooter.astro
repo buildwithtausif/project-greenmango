@@ -1,135 +1,119 @@
 ---
-import { Image } from "astro:assets";
 import type { AuthorInfo } from "@lib/cms/types";
-import pfp from "@res/images/pfp.webp";
-import github from "@res/images/icons/github.svg";
-import linkedin from "@res/images/icons/linkedin.svg";
-import twitter from "@res/images/icons/x.svg";
-import { Sparkles, ArrowLeft } from "lucide-react";
+
+interface NavNeighbor {
+  title: string;
+  href: string;
+}
 
 interface Props {
   currentTitle: string;
   type: "blog" | "project";
   author?: AuthorInfo;
+  prevItem?: NavNeighbor | null;
+  nextItem?: NavNeighbor | null;
 }
 
-const { currentTitle, type = "blog", author } = Astro.props;
+const { type = "blog", author, prevItem, nextItem } = Astro.props;
 const authorName = author?.name || "Tausif Alam";
-const authorRole = author?.roleSubtitle || "Software Engineer • Scalable backend systems, Node.js & PostgreSQL";
-const githubUrl = (author?.showGithub ?? true) ? (author?.github || "https://github.com/buildwithtausif") : undefined;
-const linkedinUrl = (author?.showLinkedin ?? true) ? (author?.linkedin || "https://www.linkedin.com/in/buildwithtausif/") : undefined;
-const xUrl = (author?.showX ?? true) ? (author?.x || "https://x.com/csxtausif") : undefined;
-const hasAuthorSocials = Boolean(githubUrl || linkedinUrl || xUrl);
+const authorRole =
+  author?.roleSubtitle || "Software engineer building tools & writing notes at bycsx";
+const githubUrl =
+  (author?.showGithub ?? true) ? author?.github || "https://github.com/csxtausif" : undefined;
+const linkedinUrl =
+  (author?.showLinkedin ?? true)
+    ? author?.linkedin || "https://www.linkedin.com/in/buildwithtausif/"
+    : undefined;
+const xUrl = (author?.showX ?? true) ? author?.x || "https://x.com/csxtausif" : undefined;
+
+const collectionHref = type === "blog" ? "/blog" : "/projects";
+const collectionLabel = type === "blog" ? "All Writing" : "All Projects";
 ---
 
-<div class="article-footer mt-10 pt-6 border-t border-zinc-800/80 font-sans">
-  <!-- Milestone Completion Card (Compact) -->
-  <div
-    class="completion-card relative overflow-hidden rounded-lg border border-lime-400/30 bg-zinc-950/60 p-4 sm:p-5 mb-3 shadow-md"
-  >
-    <div
-      class="absolute -right-8 -top-8 w-28 h-28 bg-lime-400/5 blur-2xl rounded-full pointer-events-none"
-    >
+<section class="mt-10">
+  <!-- Quiet Next / Previous Article Links -->
+  <div class="py-5 border-t border-b border-[var(--line)] grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      {prevItem ? (
+        <a href={prevItem.href} class="group block no-underline text-inherit">
+          <div class="mono text-[0.72rem] text-[var(--muted)] mb-1">← PREVIOUS</div>
+          <div class="serif text-[1.05rem] text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+            {prevItem.title}
+          </div>
+        </a>
+      ) : (
+        <a href={collectionHref} class="group block no-underline text-inherit">
+          <div class="mono text-[0.72rem] text-[var(--muted)] mb-1">← INDEX</div>
+          <div class="serif text-[1.05rem] text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+            {collectionLabel}
+          </div>
+        </a>
+      )}
     </div>
 
-    <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2 mb-1.5">
-          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-lime-400 text-stone-950 font-mono font-bold text-[10px] tracking-wider uppercase">
-            <Sparkles size={10} className="fill-stone-950 text-stone-950" />
-            PLUS ULTRA // LOGS
-          </span>
-        </div>
-        <h3 class="text-sm sm:text-base font-bold text-neutral-100 m-0 tracking-tight">
-          Made it to the end.
-        </h3>
-        <p class="text-xs text-zinc-400 mt-1 max-w-xl font-sans leading-relaxed m-0">
-          My corner of the internet is a rotating mix of system breakdowns, honest thoughts, and whatever I couldn't stop thinking about. If you liked this read, jump into the collection to see what else is brewing.
-        </p>
-      </div>
-
-      <!-- Quick Action / Navigation -->
-      <a
-        href={type === "blog" ? "/blog" : "/projects"}
-        class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-lime-400 hover:bg-lime-300 text-stone-950 font-mono font-bold text-xs rounded-sm transition-colors shrink-0 self-start sm:self-center"
-      >
-        <ArrowLeft size={12} />
-        <span>More {type === "blog" ? "Articles" : "Projects"}</span>
-      </a>
-    </div>
-  </div>
-
-  <!-- Author Bio / About Widget (Sleek Compact Row) -->
-  <div
-    class="author-card p-3.5 sm:p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/60"
-  >
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-      <div class="flex items-start sm:items-center gap-3.5 min-w-0">
-        {author?.avatarUrl ? (
-          <img
-            src={author.avatarUrl}
-            alt={authorName}
-            width={42}
-            height={42}
-            class="w-[42px] h-[42px] object-cover rounded-full border-2 border-lime-400 shrink-0 shadow-[0_0_8px_rgba(163,230,53,0.25)] mt-0.5 sm:mt-0"
-          />
-        ) : (
-          <Image
-            src={pfp}
-            alt={authorName}
-            width={42}
-            height={42}
-            class="rounded-full border-2 border-lime-400 shrink-0 shadow-[0_0_8px_rgba(163,230,53,0.25)] mt-0.5 sm:mt-0"
-          />
-        )}
-        <div class="min-w-0">
-          <h4 class="text-xs sm:text-sm font-bold text-neutral-100 m-0 whitespace-nowrap">
-            Written by {authorName}
-          </h4>
-          <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5 leading-snug m-0 font-sans">
-            {authorRole}
-          </p>
-        </div>
-      </div>
-
-      <!-- Social Links -->
-      {hasAuthorSocials && (
-        <div class="flex items-center gap-3 shrink-0 self-end sm:self-center">
-          {githubUrl && (
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-zinc-400 hover:text-white transition-colors p-1"
-              title="GitHub"
-            >
-              <Image src={github} alt="GitHub" width={16} height={16} />
-            </a>
-          )}
-          {linkedinUrl && (
-            <a
-              href={linkedinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-zinc-400 hover:text-white transition-colors p-1"
-              title="LinkedIn"
-            >
-              <Image src={linkedin} alt="LinkedIn" width={16} height={16} />
-            </a>
-          )}
-          {xUrl && (
-            <a
-              href={xUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-zinc-400 hover:text-white transition-colors p-1"
-              title="Twitter / X"
-            >
-              <Image src={twitter} alt="Twitter" width={16} height={16} />
-            </a>
-          )}
-        </div>
+    <div class="sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0 border-[var(--line)]">
+      {nextItem ? (
+        <a href={nextItem.href} class="group block no-underline text-inherit">
+          <div class="mono text-[0.72rem] text-[var(--muted)] mb-1">NEXT →</div>
+          <div class="serif text-[1.05rem] text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+            {nextItem.title}
+          </div>
+        </a>
+      ) : (
+        <a href="/" class="group block no-underline text-inherit">
+          <div class="mono text-[0.72rem] text-[var(--muted)] mb-1">HOME →</div>
+          <div class="serif text-[1.05rem] text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+            Overview
+          </div>
+        </a>
       )}
     </div>
   </div>
-</div>
+
+  <!-- Minimal Author Colophon -->
+  <div class="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <div class="text-[0.9rem] font-semibold text-[var(--ink)]">
+        Written by {authorName}
+      </div>
+      <div class="text-[0.82rem] text-[var(--muted)] mt-0.5">
+        {authorRole}
+      </div>
+    </div>
+
+    {(githubUrl || linkedinUrl || xUrl) && (
+      <div class="flex items-center gap-3.5 mono text-[0.74rem] text-[var(--muted)] shrink-0">
+        {githubUrl && (
+          <a
+            href={githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-[var(--accent)] no-underline text-inherit transition-colors"
+          >
+            GitHub
+          </a>
+        )}
+        {linkedinUrl && (
+          <a
+            href={linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-[var(--accent)] no-underline text-inherit transition-colors"
+          >
+            LinkedIn
+          </a>
+        )}
+        {xUrl && (
+          <a
+            href={xUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-[var(--accent)] no-underline text-inherit transition-colors"
+          >
+            X
+          </a>
+        )}
+      </div>
+    )}
+  </div>
+</section>

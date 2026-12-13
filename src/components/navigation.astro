@@ -50,7 +50,7 @@ const resumeLink = links.find((l) => l.isPill);
 {
   modernNav ? (
     <div class="sticky top-4 w-full flex justify-center z-50 px-4 pointer-events-none mb-8">
-      <nav class="modern-nav relative pointer-events-auto bg-stone-900/70 backdrop-blur-2xl border border-white/10 rounded-3xl flex items-center p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.5)] max-w-3xl w-auto overflow-hidden transition-all duration-300">
+      <nav class="modern-nav relative pointer-events-auto bg-[var(--surface)]/80 backdrop-blur-2xl border border-[var(--line)] rounded-3xl flex items-center p-1.5 shadow-[0_8px_32px_rgba(8,7,16,0.65)] max-w-3xl w-auto overflow-hidden transition-all duration-300">
         {/* Scrollable Container for small screens */}
         <div class="flex items-center gap-2 sm:gap-4 overflow-x-auto hide-scrollbar px-1">
           {/* Left Side: Resume Pill */}
@@ -58,7 +58,7 @@ const resumeLink = links.find((l) => l.isPill);
             <a
               href={resumeLink.href}
               data-nav-key={resumeLink.key}
-              class="flex items-center px-4 py-1.5 sm:px-5 sm:py-2 bg-lime-400 text-stone-950 font-mono text-[13px] sm:text-sm rounded-2xl font-bold hover:bg-lime-300 transition-colors shrink-0"
+              class="flex items-center px-4 py-1.5 sm:px-5 sm:py-2 bg-[var(--accent)] text-[var(--accent-ink)] font-mono text-[13px] sm:text-sm rounded-2xl font-bold hover:opacity-90 transition-opacity shrink-0"
             >
               {resumeLink.label}
             </a>
@@ -71,7 +71,7 @@ const resumeLink = links.find((l) => l.isPill);
                 <a
                   href={link.href}
                   data-nav-key={link.key}
-                  class="px-3 py-2 text-[13px] sm:text-sm font-mono text-zinc-300 hover:text-white hover:bg-white/10 rounded-2xl transition-colors flex items-center whitespace-nowrap"
+                  class="px-3 py-2 text-[13px] sm:text-sm font-mono text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] rounded-2xl transition-colors flex items-center whitespace-nowrap"
                 >
                   {link.label}
                 </a>
@@ -132,38 +132,38 @@ const resumeLink = links.find((l) => l.isPill);
     font-family: var(--font-mono);
     text-transform: capitalize;
     padding: 2.5px 5px;
-    background-color: --alpha(var(--color-stone-600) / 65%);
+    background-color: var(--surface);
     backdrop-filter: blur(2.5px);
-    color: var(--color-zinc-200);
+    color: var(--ink);
     border-radius: var(--radius-xs);
     font-size: var(--text-sm);
     cursor: pointer;
   }
   .nav ul li:nth-child(1):not(.nav ul li:nth-child(3)) {
-    background-color: var(--color-lime-400);
-    color: var(--color-slate-900);
+    background-color: var(--accent);
+    color: var(--accent-ink);
     text-transform: lowercase;
   }
   .nav ul li:not(:nth-child(1)):hover,
   .nav ul li:nth-child(3):hover {
-    background-color: --alpha(var(--color-lime-400) / 65%);
-    color: var(--color-white);
+    background-color: var(--palette-indigo);
+    color: var(--ink);
   }
   .nav ul li:last-child {
-    background-color: var(--color-lime-400);
-    color: var(--color-slate-900);
+    background-color: var(--accent);
+    color: var(--accent-ink);
     /* add glowing animation to it */
     animation: glow 2s ease-in-out infinite;
   }
   @keyframes glow {
     0% {
-      box-shadow: 0 0 5px var(--color-lime-400);
+      box-shadow: 0 0 5px var(--accent);
     }
     50% {
-      box-shadow: 0 0 10px var(--color-lime-400);
+      box-shadow: 0 0 10px var(--accent);
     }
     100% {
-      box-shadow: 0 0 5px var(--color-lime-400);
+      box-shadow: 0 0 5px var(--accent);
     }
   }
 </style>

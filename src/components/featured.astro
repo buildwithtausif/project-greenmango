@@ -12,14 +12,14 @@ const hasContent = articles.length > 0 || projectUpdates.length > 0;
       <!-- Section 1: Articles Accordion (Open by Default) -->
       <details
         open
-        class="group/articles rounded-sm border border-zinc-800 bg-zinc-950/40 overflow-hidden shadow-lg transition-all"
+        class="group/articles rounded-sm border border-[var(--line)] bg-[var(--surface)]/65 overflow-hidden shadow-lg transition-all"
       >
-        <summary class="flex items-center justify-between px-3.5 py-3 cursor-pointer bg-zinc-900/70 hover:bg-zinc-900/90 border-b border-zinc-800/80 transition-colors select-none">
+        <summary class="flex items-center justify-between px-3.5 py-3 cursor-pointer bg-[var(--surface)] hover:bg-[var(--surface-2)] border-b border-[var(--line)] transition-colors select-none">
           <div class="flex items-center gap-2">
-            <span class="text-lime-400 font-mono font-bold text-xs uppercase tracking-wider">
+            <span class="text-[var(--accent)] font-mono font-bold text-xs uppercase tracking-wider">
               / Articles
             </span>
-            <span class="text-[11px] font-mono text-zinc-500">
+            <span class="text-[11px] font-mono text-[var(--muted)]">
               ({articles.length})
             </span>
           </div>
@@ -33,29 +33,29 @@ const hasContent = articles.length > 0 || projectUpdates.length > 0;
             stroke-width="2"
             stroke-linecap="round"
             stroke-linejoin="round"
-            class="text-zinc-400 transition-transform duration-200 group-open/articles:rotate-180"
+            class="text-[var(--muted)] transition-transform duration-200 group-open/articles:rotate-180"
           >
             <path d="m6 9 6 6 6-6" />
           </svg>
         </summary>
 
-        <div class="divide-y divide-zinc-800/70">
+        <div class="divide-y divide-[var(--line)]">
           {articles.length > 0 ? (
             articles.map((post) => (
               <a
                 href={`/blog/${post.slug}`}
-                class="group/item block p-3.5 hover:bg-white/[0.03] transition-colors relative"
+                class="group/item block p-3.5 hover:bg-[var(--surface-2)]/60 transition-colors relative no-underline"
               >
-                <h3 class="text-[13px] sm:text-sm font-semibold text-neutral-200 group-hover/item:text-lime-400 transition-colors leading-snug line-clamp-2">
+                <h3 class="text-[13px] sm:text-sm font-semibold text-[var(--ink)] group-hover/item:text-[var(--accent)] transition-colors leading-snug line-clamp-2">
                   {post.title}
                 </h3>
                 {post.description && (
-                  <p class="text-xs text-neutral-400 line-clamp-2 mt-1.5 leading-relaxed font-sans font-normal">
+                  <p class="text-xs text-[var(--muted)] line-clamp-2 mt-1.5 leading-relaxed font-sans font-normal">
                     {post.description}
                   </p>
                 )}
-                <div class="flex flex-wrap items-center gap-2 mt-2.5 text-[10px] font-mono tracking-wider text-zinc-500 uppercase">
-                  <span class="text-lime-400/90 font-medium">
+                <div class="flex flex-wrap items-center gap-2 mt-2.5 text-[10px] font-mono tracking-wider text-[var(--muted)] uppercase">
+                  <span class="text-[var(--accent)] font-medium">
                     {formatRelativeTime(post.pubDate)}
                   </span>
                   <span>&bull;</span>
@@ -72,7 +72,7 @@ const hasContent = articles.length > 0 || projectUpdates.length > 0;
               </a>
             ))
           ) : (
-            <p class="p-3.5 text-xs text-zinc-500 font-mono italic">
+            <p class="p-3.5 text-xs text-[var(--muted)] font-mono italic">
               No articles published yet.
             </p>
           )}
@@ -82,14 +82,14 @@ const hasContent = articles.length > 0 || projectUpdates.length > 0;
       <!-- Section 2: Project Updates Accordion (Open by Default) -->
       <details
         open
-        class="group/projects rounded-sm border border-zinc-800 bg-zinc-950/40 overflow-hidden shadow-lg transition-all"
+        class="group/projects rounded-sm border border-[var(--line)] bg-[var(--surface)]/65 overflow-hidden shadow-lg transition-all"
       >
-        <summary class="flex items-center justify-between px-3.5 py-3 cursor-pointer bg-zinc-900/70 hover:bg-zinc-900/90 border-b border-zinc-800/80 transition-colors select-none">
+        <summary class="flex items-center justify-between px-3.5 py-3 cursor-pointer bg-[var(--surface)] hover:bg-[var(--surface-2)] border-b border-[var(--line)] transition-colors select-none">
           <div class="flex items-center gap-2">
-            <span class="text-lime-400 font-mono font-bold text-xs uppercase tracking-wider">
+            <span class="text-[var(--accent-2)] font-mono font-bold text-xs uppercase tracking-wider">
               / Project Updates
             </span>
-            <span class="text-[11px] font-mono text-zinc-500">
+            <span class="text-[11px] font-mono text-[var(--muted)]">
               ({projectUpdates.length})
             </span>
           </div>
@@ -103,36 +103,36 @@ const hasContent = articles.length > 0 || projectUpdates.length > 0;
             stroke-width="2"
             stroke-linecap="round"
             stroke-linejoin="round"
-            class="text-zinc-400 transition-transform duration-200 group-open/projects:rotate-180"
+            class="text-[var(--muted)] transition-transform duration-200 group-open/projects:rotate-180"
           >
             <path d="m6 9 6 6 6-6" />
           </svg>
         </summary>
 
-        <div class="divide-y divide-zinc-800/70">
+        <div class="divide-y divide-[var(--line)]">
           {projectUpdates.length > 0 ? (
             projectUpdates.map((project) => (
               <a
                 href={`/project/${project.slug}`}
-                class="group/item block p-3.5 hover:bg-white/[0.03] transition-colors relative"
+                class="group/item block p-3.5 hover:bg-[var(--surface-2)]/60 transition-colors relative no-underline"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <h3 class="text-[13px] sm:text-sm font-semibold text-neutral-200 group-hover/item:text-lime-400 transition-colors leading-snug line-clamp-2">
+                  <h3 class="text-[13px] sm:text-sm font-semibold text-[var(--ink)] group-hover/item:text-[var(--accent)] transition-colors leading-snug line-clamp-2">
                     {project.title}
                   </h3>
                   {project.version && (
-                    <span class="inline-flex items-center rounded-sm bg-zinc-800 px-1.5 py-0.5 text-[9px] font-mono font-semibold text-lime-400 ring-1 ring-inset ring-lime-400/20 shrink-0">
+                    <span class="inline-flex items-center rounded-sm bg-[var(--surface-2)] px-1.5 py-0.5 text-[9px] font-mono font-semibold text-[var(--accent)] ring-1 ring-inset ring-[var(--line)] shrink-0">
                       v{project.version}
                     </span>
                   )}
                 </div>
                 {project.description && (
-                  <p class="text-xs text-neutral-400 line-clamp-2 mt-1.5 leading-relaxed font-sans font-normal">
+                  <p class="text-xs text-[var(--muted)] line-clamp-2 mt-1.5 leading-relaxed font-sans font-normal">
                     {project.description}
                   </p>
                 )}
-                <div class="flex flex-wrap items-center gap-2 mt-2.5 text-[10px] font-mono tracking-wider text-zinc-500 uppercase">
-                  <span class="text-lime-400/90 font-medium">
+                <div class="flex flex-wrap items-center gap-2 mt-2.5 text-[10px] font-mono tracking-wider text-[var(--muted)] uppercase">
+                  <span class="text-[var(--accent)] font-medium">
                     {formatRelativeTime(project.pubDate)}
                   </span>
                   {project.tags[0] && (
@@ -147,7 +147,7 @@ const hasContent = articles.length > 0 || projectUpdates.length > 0;
               </a>
             ))
           ) : (
-            <p class="p-3.5 text-xs text-zinc-500 font-mono italic">
+            <p class="p-3.5 text-xs text-[var(--muted)] font-mono italic">
               No project updates yet.
             </p>
           )}

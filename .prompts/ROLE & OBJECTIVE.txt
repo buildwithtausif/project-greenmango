@@ -1,0 +1,173 @@
+ROLE & OBJECTIVE
+You are acting as a Principal Frontend Architect and Design Systems Engineer. Your task is to execute a complete, site-wide visual and structural overhaul of this Astro + React + Sanity CMS personal website (bycsx.dev), migrating it from its current dark/CRT/techy aesthetic to the Asymmetric Studio editorial design system.
+
+CRITICAL RULE: Do NOT write or modify any code until you complete Phase 1 (Full Codebase Audit) and output a concise architectural map and migration plan. Every existing Sanity CMS integration, GROQ query, SEO tag, dynamic OG image route, and RSS feed must remain 100% functional (or cleanly upgraded without breaking builds or existing content).
+
+---
+
+PHASE 1: MANDATORY CODEBASE AUDIT (READ-ONLY FIRST)
+Before making any edits, inspect the entire repository and report back on:
+
+1. Astro & React Architecture: List all layouts (src/layouts/), pages (src/pages/), React islands/widgets (src/components/), global styles/Tailwind config, and View Transitions or client-side routers.
+2. Sanity CMS Layer: Inspect the Sanity Studio schemas, sanity.config.*, GROQ queries, TypeScript types, and image URL builders. Note how site settings, blog posts, projects, reading/books, and navigation are currently fetched.
+3. SEO, OG Image & RSS Logic: Locate the head SEO component, sitemap/robots config, any existing OG image endpoint/generator (to be migrated to Satori), and the RSS feed endpoint (/rss.xml).
+4. Brand Assets & Favicon: Locate the newly added SVG logo files (notxt.svg, bgnotxt.svg, withtxt.svg, withbgtxt.svg) and the new .ico favicon file in the repository (e.g., public/ or src/assets/), inspect the internal colors/fills of each SVG for Light vs. Dark mode contrast, and identify every legacy logo or favicon reference to replace.
+
+
+5. Legacy UI to Remove/Refactor: Identify all files containing CRT scanlines, neon-lime pixel fonts, bracketed pill navigation ([R] Resume, [B] Blog, [P] Projects), the keyboard-shortcut photo card, homepage education timeline/GPA widgets, cramped sidebar accordions, and old loaders/spinners.
+
+Wait for my confirmation (or proceed directly if running in autonomous mode) once the audit is complete, then execute Phases 2 through 7 in order.
+
+---
+
+PHASE 2: DESIGN SYSTEM, THEME TOKENS & LOGO ASSET MAPPING (bycsx.dev - ASYMMETRIC STUDIO)
+Replace the existing theme with a 95% warm monochrome editorial palette where the new CSX risograph halftone logo provides the only color pops. Light mode is the default, with a smooth Dark mode toggle persisted in localStorage and initialized via an inline head script to prevent FOUC (flash of unstyled content).
+
+1. Color Tokens (CSS Custom Properties):
+Light Mode (:root):
+--bg: #faf9f6           (Warm Paper - Default Light)
+--surface: #f2f0eb      (Subtle hover, code blocks, tags)
+--ink: #161615          (Primary headings & prose)
+--muted: #6b6a65        (Dates, read time, captions)
+--line: #e4e2dc         (1px hairline dividers, no heavy shadows)
+--accent: #1608b8       (Logo Cobalt - links, active states, focus rings)
+--dot-orange: #ff6b1a   (Risograph micro-accent - status dots only)
+--dot-pink: #ff54b0     (Risograph micro-accent - status dots only)
+--dot-lime: #88d61c     (Risograph micro-accent - status dots only)
+
+Dark Mode ([data-theme="dark"]):
+--bg: #111110           (Soft Charcoal)
+--surface: #1a1a18
+--ink: #ededea
+--muted: #9a9891
+--line: #2a2a27
+--accent: #8594ff       (Soft Periwinkle)
+--dot-lime: #b8ff4a
+
+2. Typography:
+
+* Display / Headings (.serif): Newsreader (or Instrument Serif), weight 400-500, tight tracking (-0.02em).
+* Body / UI: Plus Jakarta Sans (fallback system-ui, sans-serif), line-height 1.65.
+* Metadata / Dates / Tags / Code (.mono): IBM Plex Mono (ui-monospace, monospace), 0.8rem.
+* Remove all arcade/pixel display fonts and CRT scanline overlays globally.
+
+3. Logo SVGs & New .ico Favicon Usage (Theme-Aware Mapping):
+Use the four provided SVG logo variants and the new .ico file cleanly across the site according to theme and context:
+
+* Visible Site Logo (notxt.svg - transparent, no text): Use notxt.svg exclusively as the primary visible logo mark in the sticky PC left rail (28px-32px) and the Tablet/Mobile top navigation bar (22px) paired with the plain-text bycsx.dev label. It must remain transparent with no box around it so it sits naturally on both Light (#faf9f6) and Dark (#111110) backgrounds.
+* Framed Brand Mark Without Text (bgnotxt.svg - cobalt background, no text): Use bgnotxt.svg where a compact, self-contained square brand badge or avatar icon is needed (such as author byline avatars, compact app/manifest icons, or subtle footer/modal marks).
+* Transparent Full Lockup (withtxt.svg - transparent, with CSX text): Use withtxt.svg where a full CSX lockup is desired without a background box (e.g., Dark mode colophon, dark-surface splash/loader, or hero accents). Inspect its embedded text fill color during Phase 1: if the CSX text is white/light, render it in Dark mode or dark containers only, and swap to withbgtxt.svg (or apply theme-aware currentColor/filter handling) in Light mode so legibility never breaks.
+* Full Square Brand Lockup (withbgtxt.svg - cobalt background, with CSX text): Use withbgtxt.svg for the Satori dynamic OG image template, the /about colophon brand card, and external/social preview assets where guaranteed contrast is required regardless of host theme.
+
+
+* New .ico Favicon: Wire up the new .ico file in the document head (link rel="icon" href="/.ico" sizes="any") as the primary fallback favicon, paired with link rel="icon" type="image/svg+xml" pointing to bgnotxt.svg or notxt.svg for crisp modern tab rendering, and remove all legacy favicon files and links.
+
+---
+
+PHASE 3: SANITY CMS UPGRADES (BACKWARD-COMPATIBLE)
+Keep all existing document schemas and content intact. Extend the Sanity configuration as follows:
+
+1. CMS-Controlled Navigation: Add a navigation (or siteSettings singleton) schema in Sanity containing:
+* navItems: Array of objects { label: string, href: string, order: number, isExternal: boolean, enabled: boolean }.
+* Default/fallback items if CMS is empty: Made (/projects), Thought (/blog), Read (/read or #read), About (/about).
+* Remove the Resume button from the navigation bar completely. (If a /resume route exists, keep the route alive or link it quietly inside /about - never in the main nav).
+
+
+2. Site-Wide Footer & RSS Controls (Optional fields in siteSettings): Social links, colophon text, and RSS toggle, with safe hardcoded fallbacks so the site never crashes if a field is unset.
+3. Ensure all existing GROQ queries for articles, rough notes/galleries, projects, and tags continue returning valid data without breaking TypeScript types.
+
+---
+
+PHASE 4: SITE-WIDE SHELL, NAVIGATION & FOOTER (STRICT RESPONSIVE RULES)
+Implement the Asymmetric Studio layout in the master Astro layout (BaseLayout.astro):
+
+1. Responsive Breakpoints & Anti-Overflow Rules:
+
+* PC (>= 1024px):
+2-column CSS Grid: grid-template-columns: 240px minmax(0, 1fr); gap: 5rem; max-width: 1080px; margin: 0 auto;
+Sticky Left Rail (position: sticky; top: 3rem; height: calc(100vh - 6rem);): Contains the transparent notxt.svg logo mark + bycsx.dev, 2-sentence bio, vertical CMS-driven nav links (plain text, active state in --accent, no pills/brackets), Light/Dark toggle, and minimal social links.
+
+
+* Tablet (768px - 1023px):
+Left rail collapses into a clean single-row sticky top header (notxt.svg + brand left, CMS nav links + theme toggle right), giving the main content full width (max-width: 720px; margin: 0 auto;).
+
+
+* Mobile (< 768px):
+Zero horizontal overflow (overflow-x: clip on shell, min-width: 0; max-width: 100% on all grid/flex children, code blocks, and SVGs). Never use vw-based font sizes that bloat widgets.
+Compact 50px sticky top bar (22px notxt.svg mark + bycsx.dev + theme toggle) with a single-tap horizontal wrap/row of the CMS nav links directly below - no heavy hamburger drawer needed for 3-4 links.
+Tight mobile rhythm: 16px horizontal padding, 1.65rem H1, 1.25rem H2, 0.95rem body.
+
+
+
+2. Site-Wide Editorial Footer:
+
+* Separated by a 1px solid var(--line) hairline.
+* Left: Quiet colophon (bycsx.dev · CC BY-NC-SA 4.0 or CMS value).
+* Right: Plain text links for RSS (/rss.xml), GitHub, X/LinkedIn, Email, and a desktop-only quiet hint "Press ? for shortcuts" (replacing the old Stranger Things photo card).
+
+---
+
+PHASE 5: PAGE-BY-PAGE & WIDGET REDESIGN
+Redesign every page and React widget to match the new system:
+
+1. Homepage (/):
+
+* Remove: Education timeline, SGPA/CGPA badges (move to /about), Stranger Things shortcut card, and sidebar accordions.
+* Stream Sections (separated by 1px hairlines):
+* Intro: Concise editorial headline + 2-3 sentence intro.
+* Made (Projects): 2-column (1-col on mobile) hairline-bordered cards (1px solid var(--line), hover to --surface + --ink border) showing title, version/arrow, and 1-2 line pitch.
+* Thought (Writing): Clean chronological index rows (Title + Date + 1-line summary / read time).
+* Read (Bookshelf): Compact list with halftone status dots (--dot-orange for currently reading, --dot-lime for finished) and expandable/linked notes.
+
+
+
+2. Blog / Writing Index (/blog):
+
+* Left rail (PC) or top filter strip (Tablet/Mobile) includes live search (/ shortcut), Topics filter, and Format filter (Essay, Rough Notes, Build Log).
+* Year-grouped minimal post rows.
+* Graceful Low-Count State: If only 1-2 posts exist, display a quiet dashed editorial colophon ("More notes in progress") so the page feels intentional rather than empty.
+
+3. Article Detail Page (/blog/[slug]):
+
+* PC (>= 1024px): The sticky left rail dynamically swaps/augments to show: "<- Back to Writing", live reading progress bar, remaining read time, and scroll-spy Table of Contents pinned cleanly to the top (position: sticky; top: 2rem;).
+* Tablet & Mobile (< 1024px): Sticky top bar with a 2px live reading progress bar along its bottom edge and a compact expandable "On this page" TOC dropdown pill.
+* Rough Notes / Image Archive & Lightbox: Redesign any handwritten sketch/image galleries into clean paper-framed cards; clicking opens a high-contrast paper lightbox with 1x / 1.5x zoom, Left/Right arrow keyboard navigation, and Esc to close.
+
+4. Existing Widgets, Modals & Loaders:
+
+* Refactor all React widgets (search, filters, theme toggle, keyboard shortcut ? popover, copy-code buttons) to use --bg, --surface, --ink, --line, and --accent.
+* Replace any neon/techy spinners or loaders with minimal monochrome hairline progress bars or subtle --surface skeleton shimmers (optionally incorporating a subtle static/pulsing notxt.svg mark where appropriate).
+
+
+
+---
+
+PHASE 6: SEO, SATORI DYNAMIC OG IMAGES & RSS PRESERVATION
+
+1. SEO: Preserve all existing title, meta description, canonical URLs, Open Graph, Twitter cards, and JSON-LD structured data. Update theme-color meta tags to #faf9f6 (light) and #111110 (dark), and ensure all favicon links point to the new .ico and SVG assets.
+2. Satori Dynamic OG Image Generation:
+* Migrate/implement dynamic Open Graph image generation using satori (rendering JSX/virtual DOM + inline flexbox CSS to SVG) paired with @resvg/resvg-js (or sharp) to emit 1200x630 PNG images via Astro endpoints (e.g., for default pages, blog posts, and projects).
+* Ensure Satori technical compatibility: load static TTF/OTF/WOFF font buffers (Newsreader and IBM Plex Mono) directly via fs/fetch (do not use WOFF2), explicitly set display: flex on every container with multiple children, and embed withbgtxt.svg (or notxt.svg for secondary accents) as a base64 data URI or Satori-compatible inline image.
+
+
+* Design the OG card in the Asymmetric Studio aesthetic: warm paper #FAF9F6 background, subtle #1608B8 cobalt accent stripe or badge, 1px #E4E2DC inner border, #161615 editorial serif title, #6B6A65 monospace metadata (bycsx.dev, date, read time/section), and the embedded CSX logo SVG.
+
+
+3. RSS Feed (/rss.xml): Ensure the RSS feed pulls all published Sanity blog posts with valid XML, titles, descriptions, pubDates, and links, and is auto-discovered via a link rel="alternate" type="application/rss+xml" tag in head.
+
+---
+
+PHASE 7: VERIFICATION CHECKLIST
+After implementation, run the build and verify:
+
+* npm run build / astro check passes with zero TypeScript or Astro errors.
+* Sanity CMS queries resolve cleanly and CMS navigation controls work (with Resume removed from the nav).
+* The transparent notxt.svg is rendered cleanly as the visible logo in PC, Tablet, and Mobile navigation across Light and Dark modes, the remaining SVG variants (bgnotxt.svg, withtxt.svg, withbgtxt.svg) are used with verified theme contrast, and the new .ico favicon loads properly with zero legacy icons remaining.
+
+
+* Light mode is default; Dark mode toggles smoothly with zero FOUC on reload.
+* Zero horizontal overflow on 390px mobile, 768px tablet, and 1440px desktop across /, /blog, /blog/[slug], and /projects.
+* Sticky left rail (PC) and sticky top progress + TOC dropdown (Tablet/Mobile) work smoothly on article pages.
+* /rss.xml renders valid XML and Satori + Resvg/Sharp endpoints generate valid 1200x630 PNG OG images in the new style without font or flexbox errors.
+
+Begin with Phase 1: Full Codebase Audit now.

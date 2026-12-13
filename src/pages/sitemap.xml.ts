@@ -21,6 +21,7 @@ export const GET: APIRoute = async ({ site, url }) => {
     { loc: `${origin}/`, priority: "1.0" },
     { loc: `${origin}/blog`, priority: "0.9" },
     { loc: `${origin}/projects`, priority: "0.9" },
+    { loc: `${origin}/about`, priority: "0.7" },
   ];
 
   const dynamicRoutes = [

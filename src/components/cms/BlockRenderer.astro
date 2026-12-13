@@ -33,12 +33,12 @@ const { segments = [] } = Astro.props;
           decoding="async"
           class={
             isFull
-              ? "w-full rounded-lg border border-zinc-800 bg-[#0c0d0e] p-1.5 shadow-xl cursor-zoom-in"
+              ? "figure-full rounded-sm border border-[var(--line)] bg-[var(--surface)] p-1.5 cursor-zoom-in"
               : undefined
           }
         />
         {block.caption && (
-          <figcaption class="text-center text-xs font-mono text-zinc-500 mt-2">
+          <figcaption class="text-center mono text-xs text-[var(--muted)] mt-2">
             {block.caption}
           </figcaption>
         )}

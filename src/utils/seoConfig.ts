@@ -1,8 +1,5 @@
 import type { ImageMetadata } from "astro";
 import type { SeoMeta } from "@lib/cms/types";
-import defaultOgImage from "@res/images/ogbanner.webp";
-import ogImageProjects from "@res/images/ogbannerprojects.webp";
-import ogImageBlog from "@res/images/ogbannerblog.webp";
 
 export interface SEOProps {
   title: string;
@@ -20,45 +17,36 @@ export interface SEOProps {
   authorName?: string;
 }
 
-/**
- * Global default SEO Configuration
- */
 export const globalSEO: SEOProps = {
   title: "Tausif Alam – Backend & Full Stack Developer",
-  desc: "Backend-focused engineer building scalable apps with Node.js and PostgreSQL. Explore Tausif Alam’s projects and portfolio.",
+  desc: "Backend-focused engineer building scalable apps with Node.js and PostgreSQL. Explore Tausif Alam’s projects and writing.",
   keywords:
-    "Tausif Alam, buildwithtausif, backend developer, Node.js developer, full stack developer, PostgreSQL, web developer portfolio, system design, software engineer India",
+    "Tausif Alam, buildwithtausif, bycsx, backend developer, Node.js developer, full stack developer, PostgreSQL, system design, software engineer India",
   type: "website",
-  image: defaultOgImage,
   imageUrl: "/og/index.png",
   twitterCard: "summary_large_image",
 };
 
-/**
- * Page-specific SEO Configuration
- * Add your specific page paths (without trailing slash) here.
- */
 export const pageSEOConfig: Record<string, Partial<SEOProps>> = {
   "/projects": {
-    title: "Projects – Tausif Alam | Full Stack & Backend Work",
+    title: "Made – Tausif Alam | Projects & Case Studies",
     desc: "Explore Tausif Alam’s projects, from backend systems to full stack apps built with Node.js, PostgreSQL, and modern web tech.",
-    image: ogImageProjects,
     imageUrl: "/og/projects.png",
   },
   "/blog": {
-    title: "Tausif's Blog – Code, Systems & Insights",
-    desc: "Developer blog by Tausif Alam on coding, system design, decisions, and lessons from projects, tech, and life.",
+    title: "Thought – Tausif Alam | Writing & Rough Notes",
+    desc: "Essays, rough notes, and build logs by Tausif Alam on coding, system design, decisions, and lessons from building software.",
     keywords:
-      "Tausif Alam blog, developer blog, system design, Node.js blog, backend development, programming insights, buildwithtausif",
-    image: ogImageBlog,
+      "Tausif Alam blog, bycsx, developer blog, system design, Node.js blog, backend development, programming insights, buildwithtausif",
     imageUrl: "/og/blog.png",
+  },
+  "/about": {
+    title: "About – Tausif Alam | bycsx",
+    desc: "Background, education, and studio colophon for Tausif Alam (bycsx).",
+    imageUrl: "/og/about.png",
   },
 };
 
-/**
- * Fallback mechanism to get the SEO for a given path.
- * This will merge the global defaults with dynamic OG image paths and specific page configuration.
- */
 export function getSEOForPath(pathname: string): SEOProps {
   const normalizedPath = pathname.replace(/\/$/, "") || "/";
   const matchedSEO = pageSEOConfig[normalizedPath] || {};
@@ -68,6 +56,8 @@ export function getSEOForPath(pathname: string): SEOProps {
     dynamicOgPath = "/og/blog.png";
   } else if (normalizedPath === "/projects") {
     dynamicOgPath = "/og/projects.png";
+  } else if (normalizedPath === "/about") {
+    dynamicOgPath = "/og/about.png";
   } else if (normalizedPath.startsWith("/blog/")) {
     const slug = normalizedPath.replace("/blog/", "");
     dynamicOgPath = `/og/blog/${slug}.png`;
@@ -85,9 +75,6 @@ export function getSEOForPath(pathname: string): SEOProps {
   };
 }
 
-/**
- * Resolves final SEO metadata by layering route defaults + CMS document fields + CMS SEO overrides.
- */
 export function resolveCmsSeo(
   pathname: string,
   base: Partial<SEOProps>,

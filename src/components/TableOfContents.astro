@@ -1,15 +1,14 @@
 ---
-import type { MarkdownHeading } from "astro";
+import type { HeadingItem } from "@lib/cms/types";
 
 interface Props {
-  headings: MarkdownHeading[];
-  variant?: "mobile" | "desktop";
+  headings: HeadingItem[];
+  variant?: "mobile" | "desktop" | "rail";
   class?: string;
 }
 
-const { headings = [], variant = "desktop", class: className = "" } = Astro.props;
+const { headings = [], variant = "rail", class: className = "" } = Astro.props;
 
-// Filter out top-level h1 if it duplicates the article title or depth > 3 to keep TOC clean
 const filteredHeadings = headings.filter(
   (h) => h.depth <= 3 && h.text.trim().length > 0
 );
@@ -19,191 +18,164 @@ const filteredHeadings = headings.filter(
   filteredHeadings.length > 0 && (
     <>
       {variant === "mobile" && (
-        /* In-Article Mobile Accordion TOC (Hidden on desktop lg+) */
-        <div class={`toc-mobile block lg:hidden w-full my-6 ${className}`}>
-          <details class="group rounded-sm border border-zinc-800 bg-zinc-950/70 overflow-hidden shadow-md">
-            <summary class="flex items-center justify-between px-4 py-3 cursor-pointer bg-zinc-900/80 hover:bg-zinc-900 border-b border-zinc-800/80 transition-colors select-none">
-              <div class="flex items-center gap-2">
-                <span class="text-lime-400 font-mono font-bold text-xs uppercase tracking-wider">
-                  / Table of Contents
-                </span>
-                <span class="text-[11px] font-mono text-zinc-500">
-                  ({filteredHeadings.length} sections)
-                </span>
-              </div>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="text-zinc-400 transition-transform duration-200 group-open:rotate-180"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-
-            <nav class="p-4 bg-zinc-950/90 max-h-72 overflow-y-auto no-scrollbar">
-              <ul class="space-y-2 font-mono text-xs">
-                {filteredHeadings.map((heading) => (
-                  <li
-                    class={
-                      heading.depth === 3
-                        ? "ml-4 text-zinc-400 hover:text-lime-400"
-                        : "text-zinc-300 font-medium hover:text-lime-400"
-                    }
-                  >
+        <div
+          id="mobile-toc-dropdown"
+          class={`hidden lg:hidden w-full px-4 pt-2.5 pb-4 border-t border-[var(--line)] bg-[var(--bg)] ${className}`}
+        >
+          <div class="mono text-[0.7rem] uppercase tracking-[0.06em] text-[var(--muted)] mb-2">
+            On this page
+          </div>
+          <nav aria-label="Mobile Table of Contents" class="border-l border-[var(--line)] max-h-60 overflow-y-auto no-scrollbar">
+            <ul class="m-0 p-0 list-none">
+              {filteredHeadings.map((heading, idx) => {
+                const num = String(idx + 1).padStart(2, "0");
+                return (
+                  <li>
                     <a
                       href={`#${heading.slug}`}
-                      class="toc-link block py-1 transition-colors truncate"
                       data-slug={heading.slug}
+                      data-short-label={`${num} ${heading.text}`}
+                      class={`toc-link flex items-baseline gap-2 py-1.5 pl-3 border-l-2 -ml-px border-transparent text-[0.83rem] leading-[1.35] text-[var(--muted)] hover:text-[var(--ink)] no-underline transition-colors ${
+                        heading.depth === 3 ? "pl-5 text-xs" : ""
+                      }`}
                     >
-                      <span class="text-lime-400/60 mr-1.5">
-                        {heading.depth === 3 ? "›" : "•"}
-                      </span>
-                      {heading.text}
+                      <span class="toc-num mono text-[0.72rem] shrink-0">{num}</span>
+                      <span class="truncate">{heading.text}</span>
                     </a>
                   </li>
-                ))}
-              </ul>
-            </nav>
-          </details>
+                );
+              })}
+            </ul>
+          </nav>
         </div>
       )}
 
-      {variant === "desktop" && (
-        /* Desktop Sticky Sidebar TOC (Strictly Sticky on Scroll for lg+) */
-        <aside
-          class={`toc-desktop hidden lg:block w-64 shrink-0 sticky top-24 self-start max-h-[calc(100vh-7rem)] overflow-y-auto no-scrollbar pr-2 ${className}`}
-        >
-          <div class="flex items-center justify-between mb-4 pb-2 border-b border-zinc-800">
-            <span class="text-lime-400 font-mono font-bold text-xs uppercase tracking-wider flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-lime-400 animate-pulse"></span>
-              / On This Page
-            </span>
-            <span class="text-[10px] font-mono text-zinc-500">
-              {filteredHeadings.length} SECTIONS
-            </span>
+      {(variant === "desktop" || variant === "rail") && (
+        <div class={className}>
+          <div class="mono text-[0.72rem] uppercase tracking-[0.06em] text-[var(--muted)]">
+            On this page
           </div>
-
-          <nav class="border-l border-zinc-800/80">
-            <ul class="space-y-1 font-mono text-xs">
-              {filteredHeadings.map((heading) => (
-                <li>
-                  <a
-                    href={`#${heading.slug}`}
-                    class={`toc-link block py-1.5 pl-3 border-l-2 -ml-px border-transparent text-zinc-400 hover:text-zinc-200 hover:border-zinc-500 transition-all leading-normal ${
-                      heading.depth === 3 ? "ml-2.5 text-[11px] text-zinc-500" : ""
-                    }`}
-                    data-slug={heading.slug}
-                  >
-                    {heading.text}
-                  </a>
-                </li>
-              ))}
+          <nav aria-label="Table of Contents" class="border-l border-[var(--line)] mt-2.5">
+            <ul class="m-0 p-0 list-none">
+              {filteredHeadings.map((heading, idx) => {
+                const num = String(idx + 1).padStart(2, "0");
+                return (
+                  <li>
+                    <a
+                      href={`#${heading.slug}`}
+                      data-slug={heading.slug}
+                      data-short-label={`${num} ${heading.text}`}
+                      class={`toc-link flex items-baseline gap-2 py-1.5 pl-3 border-l-2 -ml-px border-transparent text-[0.83rem] leading-[1.35] text-[var(--muted)] hover:text-[var(--ink)] no-underline transition-colors ${
+                        heading.depth === 3 ? "pl-5 text-xs" : ""
+                      }`}
+                    >
+                      <span class="toc-num mono text-[0.72rem] shrink-0">{num}</span>
+                      <span>{heading.text}</span>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
-        </aside>
+        </div>
       )}
     </>
   )
 }
 
-<style>
-  details > summary {
-    list-style: none;
-  }
-  details > summary::-webkit-details-marker {
-    display: none;
-  }
-</style>
-
 <script>
   function setupTocScrollSpy() {
-    const tocLinks = document.querySelectorAll(".toc-link");
+    const tocLinks = Array.from(document.querySelectorAll(".toc-link")) as HTMLAnchorElement[];
+    const mobileActiveLabel = document.getElementById("mobile-active-label");
+    const mobileToggle = document.getElementById("mobile-toc-toggle");
+    const mobileDropdown = document.getElementById("mobile-toc-dropdown");
+
+    if (mobileToggle && mobileDropdown && mobileToggle.dataset.bound !== "true") {
+      mobileToggle.dataset.bound = "true";
+      mobileToggle.addEventListener("click", () => {
+        const isHidden = mobileDropdown.classList.contains("hidden");
+        mobileDropdown.classList.toggle("hidden", !isHidden);
+        mobileToggle.setAttribute("aria-expanded", String(isHidden));
+      });
+    }
+
     if (!tocLinks.length) return;
 
-    const headings = Array.from(tocLinks)
-      .map((link) => {
-        const slug = link.getAttribute("data-slug");
-        return slug ? document.getElementById(slug) : null;
-      })
+    const headings = Array.from(
+      new Set(
+        tocLinks
+          .map((link) => link.getAttribute("data-slug"))
+          .filter((s): s is string => Boolean(s))
+      )
+    )
+      .map((slug) => document.getElementById(slug))
       .filter((el): el is HTMLElement => el !== null);
 
     if (!headings.length) return;
 
-    let activeSlug = "";
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            activeSlug = entry.target.id;
-          }
-        });
-
-        if (!activeSlug && headings[0]) {
-          activeSlug = headings[0].id;
+    const updateActive = (slug: string) => {
+      let shortLabel = "On this page";
+      tocLinks.forEach((link) => {
+        const linkSlug = link.getAttribute("data-slug");
+        const numEl = link.querySelector(".toc-num");
+        const isActive = linkSlug === slug;
+        if (isActive) {
+          shortLabel = link.getAttribute("data-short-label") || shortLabel;
+          link.classList.add("text-[var(--ink)]", "font-medium", "border-[var(--accent)]");
+          link.classList.remove("text-[var(--muted)]", "border-transparent");
+          if (numEl) numEl.classList.add("text-[var(--accent)]");
+        } else {
+          link.classList.remove("text-[var(--ink)]", "font-medium", "border-[var(--accent)]");
+          link.classList.add("text-[var(--muted)]", "border-transparent");
+          if (numEl) numEl.classList.remove("text-[var(--accent)]");
         }
-
-        tocLinks.forEach((link) => {
-          const slug = link.getAttribute("data-slug");
-          if (slug === activeSlug) {
-            link.classList.add(
-              "text-lime-400",
-              "border-lime-400",
-              "font-semibold",
-              "bg-lime-400/5"
-            );
-            link.classList.remove("text-zinc-400", "text-zinc-500", "border-transparent");
-          } else {
-            link.classList.remove(
-              "text-lime-400",
-              "border-lime-400",
-              "font-semibold",
-              "bg-lime-400/5"
-            );
-            link.classList.add("border-transparent");
-          }
-        });
-      },
-      {
-        rootMargin: "0px 0px -65% 0px",
-        threshold: 0.1,
+      });
+      if (mobileActiveLabel) {
+        mobileActiveLabel.textContent = shortLabel;
       }
-    );
+    };
 
-    headings.forEach((heading) => observer.observe(heading));
+    const onScrollSpy = () => {
+      let activeSlug = headings[0]?.id || "";
+      for (const h of headings) {
+        const rect = h.getBoundingClientRect();
+        if (rect.top <= 145) {
+          activeSlug = h.id;
+        }
+      }
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0 && window.scrollY / docHeight >= 0.98) {
+        activeSlug = headings[headings.length - 1]?.id || activeSlug;
+      }
+      if (activeSlug) updateActive(activeSlug);
+    };
 
-    // Smooth scroll handling for clicking TOC items with offset
+    if ((window as any).__tocScrollSpyFn) {
+      window.removeEventListener("scroll", (window as any).__tocScrollSpyFn);
+    }
+    (window as any).__tocScrollSpyFn = onScrollSpy;
+    window.addEventListener("scroll", onScrollSpy, { passive: true });
+    onScrollSpy();
+
     tocLinks.forEach((link) => {
+      if (link.dataset.tocBound === "true") return;
+      link.dataset.tocBound = "true";
       link.addEventListener("click", (e) => {
         const href = link.getAttribute("href");
         if (!href || !href.startsWith("#")) return;
         const target = document.getElementById(href.slice(1));
         if (target) {
           e.preventDefault();
-          const targetPosition =
-            target.getBoundingClientRect().top + window.scrollY - 80;
-          window.scrollTo({
-            top: targetPosition,
-            behavior: "smooth",
-          });
+          const y = target.getBoundingClientRect().top + window.scrollY - 82;
+          window.scrollTo({ top: y, behavior: "smooth" });
           history.pushState(null, "", href);
+          if (mobileDropdown) mobileDropdown.classList.add("hidden");
+          if (mobileToggle) mobileToggle.setAttribute("aria-expanded", "false");
         }
       });
     });
   }
 
-  // Bind on both initial load and Astro view transitions
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupTocScrollSpy);
-  } else {
-    setupTocScrollSpy();
-  }
+  setupTocScrollSpy();
   document.addEventListener("astro:page-load", setupTocScrollSpy);
 </script>

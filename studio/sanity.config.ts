@@ -28,12 +28,13 @@ export default defineConfig({
               .id("homePageSettings")
               .child(S.document().schemaType("homePageSettings").documentId("homePageSettings")),
             S.listItem()
-              .title("Site SEO & Settings")
+              .title("Site Settings, Nav & Colophon")
               .id("siteSeoSettings")
               .child(S.document().schemaType("siteSeoSettings").documentId("siteSeoSettings")),
             S.divider(),
             S.documentTypeListItem("blogPost").title("Blog Posts"),
             S.documentTypeListItem("project").title("Projects"),
+            S.documentTypeListItem("readingItem").title("Reading / Bookshelf"),
             S.divider(),
             S.documentTypeListItem("tag").title("Tags"),
             S.documentTypeListItem("author").title("Authors"),

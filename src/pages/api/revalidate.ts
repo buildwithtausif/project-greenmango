@@ -27,7 +27,7 @@ export const POST: APIRoute = async ({ request, url, site }) => {
 
   const docType = payload?._type;
   const slug = payload?.slug?.current || payload?.slug;
-  const paths = new Set<string>(["/", "/blog", "/projects", "/sitemap.xml"]);
+  const paths = new Set<string>(["/", "/blog", "/projects", "/about", "/rss.xml", "/sitemap.xml"]);
 
   if (docType === "blogPost" && typeof slug === "string" && slug) {
     paths.add(`/blog/${slug}`);

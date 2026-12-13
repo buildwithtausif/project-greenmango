@@ -1,101 +1,54 @@
 ---
+// Minimal monochrome hairline navigation progress indicator for Astro View Transitions.
 ---
+
 <div
-  id="site-preloader"
-  transition:persist="site-preloader"
-  role="status"
-  aria-live="polite"
-  aria-busy="true"
-  aria-label="Loading page"
-  class="fixed top-0 left-0 w-screen h-dvh z-[9999] flex items-center justify-center overflow-hidden overscroll-none bg-black/70 backdrop-blur-md backdrop-grayscale transition-opacity duration-300 ease-out will-change-[opacity] [contain:layout_style_paint] opacity-100 pointer-events-auto visible"
+  id="nav-progress-bar"
+  transition:persist="nav-progress-bar"
+  aria-hidden="true"
+  class="fixed top-0 left-0 right-0 z-[9999] h-[2px] pointer-events-none opacity-0 transition-opacity duration-150"
 >
-  <img
-    src="/preloader.svg"
-    alt="Loading..."
-    width="136"
-    height="154"
-    loading="eager"
-    decoding="sync"
-    class="block w-[112px] h-[127px] sm:w-[136px] sm:h-[154px] shrink-0 select-none pointer-events-none drop-shadow-[0_0_24px_rgba(255,106,26,0.25)]"
-  />
+  <div
+    id="nav-progress-fill"
+    class="h-full w-0 transition-[width] duration-200 ease-out"
+    style="background: linear-gradient(90deg, var(--palette-azure), var(--palette-indigo), var(--palette-pink), var(--palette-lime));"
+  ></div>
 </div>
 
 <script is:inline>
   (function () {
-    var MIN_VISIBLE_MS = 1500;
-    var SAFETY_TIMEOUT_MS = 5000;
-    var FADE_DURATION_MS = 320;
-    var shownAt = Date.now();
-    var hideTimer = null;
-    var safetyTimer = null;
-    var visibilityTimer = null;
-    var isHidden = false;
-    window.__sitePreloaderActive = true;
+    if (window.__navProgressBound) return;
+    window.__navProgressBound = true;
 
-    function getEl() {
-      return document.getElementById("site-preloader");
+    var fillTimer = null;
+
+    function startProgress() {
+      var bar = document.getElementById("nav-progress-bar");
+      var fill = document.getElementById("nav-progress-fill");
+      if (!bar || !fill) return;
+      clearTimeout(fillTimer);
+      bar.style.opacity = "1";
+      fill.style.width = "18%";
+      fillTimer = setTimeout(function () {
+        fill.style.width = "72%";
+      }, 90);
     }
 
-    function applyHide() {
-      var el = getEl();
-      if (!el) return;
-      clearTimeout(hideTimer);
-      clearTimeout(safetyTimer);
-      clearTimeout(visibilityTimer);
-      hideTimer = null;
-      safetyTimer = null;
-      isHidden = true;
-      window.__sitePreloaderActive = false;
-      el.classList.remove("opacity-100", "pointer-events-auto", "visible");
-      el.classList.add("opacity-0", "pointer-events-none");
-      el.setAttribute("aria-busy", "false");
-      el.setAttribute("aria-hidden", "true");
-      window.dispatchEvent(new CustomEvent("site:preloader-done"));
-      visibilityTimer = setTimeout(function () {
-        var current = getEl();
-        if (current && isHidden) {
-          current.classList.add("invisible");
-        }
-      }, FADE_DURATION_MS);
+    function finishProgress() {
+      var bar = document.getElementById("nav-progress-bar");
+      var fill = document.getElementById("nav-progress-fill");
+      if (!bar || !fill) return;
+      clearTimeout(fillTimer);
+      fill.style.width = "100%";
+      setTimeout(function () {
+        bar.style.opacity = "0";
+        setTimeout(function () {
+          fill.style.width = "0%";
+        }, 160);
+      }, 140);
     }
 
-    function showPreloader() {
-      var el = getEl();
-      if (!el) return;
-      clearTimeout(hideTimer);
-      clearTimeout(safetyTimer);
-      clearTimeout(visibilityTimer);
-      hideTimer = null;
-      visibilityTimer = null;
-      shownAt = Date.now();
-      isHidden = false;
-      window.__sitePreloaderActive = true;
-      el.classList.remove("invisible", "opacity-0", "pointer-events-none");
-      el.classList.add("visible", "opacity-100", "pointer-events-auto");
-      el.setAttribute("aria-busy", "true");
-      el.setAttribute("aria-hidden", "false");
-      safetyTimer = setTimeout(applyHide, SAFETY_TIMEOUT_MS);
-    }
-
-    function hidePreloader() {
-      if (isHidden || hideTimer !== null) return;
-      var elapsed = Date.now() - shownAt;
-      var remaining = Math.max(0, MIN_VISIBLE_MS - elapsed);
-      hideTimer = setTimeout(applyHide, remaining);
-    }
-
-    if (document.readyState === "complete") {
-      hidePreloader();
-    } else {
-      safetyTimer = setTimeout(applyHide, SAFETY_TIMEOUT_MS);
-      window.addEventListener("load", hidePreloader, { once: true });
-    }
-
-    if (!window.__preloaderListenersBound) {
-      window.__preloaderListenersBound = true;
-      document.addEventListener("astro:before-preparation", showPreloader);
-      document.addEventListener("astro:page-load", hidePreloader);
-      document.addEventListener("astro:after-swap", hidePreloader);
-    }
+    document.addEventListener("astro:before-preparation", startProgress);
+    document.addEventListener("astro:page-load", finishProgress);
   })();
 </script>

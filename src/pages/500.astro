@@ -1,10 +1,14 @@
 ---
-import BlogLayout from "@layouts/blogLayout.astro";
+import BaseLayout from "@layouts/BaseLayout.astro";
 import UpsideDown from "@components/UpsideDown.astro";
 
 export const prerender = true;
 ---
 
-<BlogLayout title="500 - Server Error | buildwithtausif" desc="Something is coming... something hungry for blood. A shadow is growing on the wall, and our servers are currently down.">
+<BaseLayout
+  title="500 - Server Error | bycsx"
+  desc="An unexpected server error occurred."
+  noIndex={true}
+>
   <UpsideDown type="500" />
-</BlogLayout>
+</BaseLayout>

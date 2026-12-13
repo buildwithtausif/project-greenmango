@@ -1,10 +1,15 @@
 ---
-import BlogLayout from "@layouts/blogLayout.astro";
+import BaseLayout from "@layouts/BaseLayout.astro";
 import UpsideDown from "@components/UpsideDown.astro";
 
 export const prerender = true;
 ---
 
-<BlogLayout title="404 - Not Found | buildwithtausif" desc="Friends don't lie. But this link did... the page you're looking for is nowhere to be found.">
+<BaseLayout
+  title="404 - Not Found | bycsx"
+  desc="The requested page could not be found."
+  noIndex={true}
+  imageUrl="/og/404.png"
+>
   <UpsideDown type="404" />
-</BlogLayout>
+</BaseLayout>

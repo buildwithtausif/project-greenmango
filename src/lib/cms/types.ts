@@ -98,12 +98,15 @@ export type WidgetBlock =
       aspectRatio?: "16/9" | "4/3" | "1/1";
     };
 
+export type BlogFormat = "essay" | "rough-notes" | "build-log";
+
 export interface BlogPostSummary {
   id: string;
   title: string;
   slug: string;
   description: string;
   tags: string[];
+  format: BlogFormat;
   pubDate: Date;
   updatedAt: string;
   readTimeMinutes: number;
@@ -137,13 +140,47 @@ export interface ProjectDetail extends ProjectSummary {
   seo: SeoMeta | null;
 }
 
+export interface NavItem {
+  label: string;
+  href: string;
+  order: number;
+  isExternal: boolean;
+  enabled: boolean;
+}
+
+export interface FooterSocials {
+  github?: string;
+  x?: string;
+  linkedin?: string;
+  email?: string;
+}
+
 export interface SiteSeoSettings {
+  brandName: string;
+  railBio: string;
+  navItems: NavItem[];
+  colophonText: string;
+  aboutColophonHeading: string;
+  aboutColophonBody: string;
+  aboutColophonMeta: string;
+  enableRss: boolean;
+  footerSocials: FooterSocials;
   siteTitle?: string;
   siteDescription?: string;
   defaultKeywords?: string[];
   homeSeo?: SeoMeta | null;
   blogIndexSeo?: SeoMeta | null;
   projectsIndexSeo?: SeoMeta | null;
+}
+
+export interface ReadingItem {
+  id: string;
+  title: string;
+  author: string;
+  status: "reading" | "finished";
+  note?: string;
+  url?: string;
+  order: number;
 }
 
 export type TransitionEffect =
@@ -203,6 +240,7 @@ export interface EducationTimelineItem {
 }
 
 export interface HomePageSettings {
+  headline?: string;
   animationTitle?: AnimationTitleSettings;
   bio?: unknown[];
   socials?: SocialLinksSettings;
@@ -217,4 +255,6 @@ export interface OgRouteData {
   path: string;
   tags: string[];
   ctaText: string;
+  date?: string;
+  readTimeMinutes?: number;
 }

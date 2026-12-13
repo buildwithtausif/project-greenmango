@@ -68,6 +68,22 @@ export const blogPost = defineType({
       validation: (Rule) => Rule.required().min(1),
     }),
     defineField({
+      name: "format",
+      title: "Writing Format",
+      type: "string",
+      group: "meta",
+      options: {
+        list: [
+          { title: "Essay", value: "essay" },
+          { title: "Rough Notes", value: "rough-notes" },
+          { title: "Build Log", value: "build-log" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "essay",
+      description: "Categorizes writing in the Thought index filter.",
+    }),
+    defineField({
       name: "pubDate",
       title: "Publish Date",
       type: "datetime",

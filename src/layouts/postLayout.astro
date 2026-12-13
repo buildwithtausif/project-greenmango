@@ -1,10 +1,5 @@
 ---
-import "../styles/global.css";
-import Navigation from "@components/navigation.astro";
-import Preloader from "@components/Preloader.astro";
-import { getSEOForPath } from "@utils/seoConfig";
-import BaseLayout from "./baseLayout.astro";
-const seo = getSEOForPath(Astro.url.pathname);
+import BaseLayout from "./BaseLayout.astro";
 
 interface Props {
   title?: string;
@@ -21,74 +16,12 @@ interface Props {
   modifiedTime?: string;
   authorName?: string;
 }
-const {
-  title = seo.title,
-  desc = seo.desc,
-  keywords = seo.keywords,
-  image = seo.image,
-  imageUrl = seo.imageUrl,
-  imageAlt,
-  type = "article",
-  canonicalUrl,
-  noIndex = false,
-  twitterCard = seo.twitterCard || "summary_large_image",
-  publishedTime,
-  modifiedTime,
-  authorName,
-} = Astro.props as Props;
-const pathname = Astro.url.pathname.replace(/\/$/, "");
-const siteOrigin = Astro.url.origin && Astro.url.origin !== "null" ? Astro.url.origin : (Astro.site ? Astro.site.toString() : "https://www.buildwithtausif.in");
-const canonical = canonicalUrl || new URL(pathname || "/", siteOrigin).toString();
-const ogImageURL = imageUrl ? new URL(imageUrl, siteOrigin).toString() : (image?.src ? new URL(image.src, siteOrigin).toString() : undefined);
+
+const { image, ...rest } = Astro.props as Props;
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title}</title>
-    <link rel="canonical" href={canonical} />
-    <link rel="sitemap" href="/sitemap.xml" />
-    {noIndex && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="generator" content={Astro.generator} />
-    <meta name="description" content={desc} />
-    <meta name="keywords" content={keywords} />
-    <!-- open graph metadata -->
-    <meta property="og:type" content={type} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={desc} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:locale" content="en_US" />
-    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
-    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
-    {authorName && <meta property="article:author" content={authorName} />}
-    <!-- conditional og:image for project and blog pages -->
-    <meta property="og:image" content={ogImageURL} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:alt" content={imageAlt || title} />
-    <!-- twitter card -->
-    <meta name="twitter:card" content={twitterCard} />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={desc} />
-    <meta name="twitter:image" content={ogImageURL} />
-    <BaseLayout url={Astro.url.origin} />
-  </head>
-  <body class="scanline-bg">
-    <Preloader />
-    <!-- Google Tag Manager (noscript) -->
-    <noscript
-      ><iframe
-        src="https://www.googletagmanager.com/ns.html?id=GTM-5J5KDXHK"
-        height="0"
-        width="0"
-        style="display:none;visibility:hidden"></iframe></noscript
-    >
-    <!-- End Google Tag Manager (noscript) -->
-    <Navigation modernNav={true} />
-    <div class="content-wrapper w-full min-h-screen">
-      <slot />
-    </div>
-  </body>
-</html>
+<BaseLayout {...rest} type={rest.type || "article"} imageUrl={rest.imageUrl || image?.src}>
+  <slot name="rail" slot="rail" />
+  <slot name="mobile-header-extra" slot="mobile-header-extra" />
+  <slot />
+</BaseLayout>

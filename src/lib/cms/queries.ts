@@ -2,19 +2,49 @@ import countReadingMinutes from "@utils/readingMin";
 import { buildSanityImageUrl, getSanityClient } from "./sanity";
 import type {
   AuthorInfo,
+  BlogFormat,
   BlogPostDetail,
   BlogPostSummary,
   EducationBadge,
   EducationTimelineItem,
+  FooterSocials,
   HomePageSettings,
+  NavItem,
   OgRouteData,
   ProjectDetail,
   ProjectSummary,
+  ReadingItem,
   SeoMeta,
   SiteSeoSettings,
   SocialLinksSettings,
   TransitionEffect,
 } from "./types";
+
+export const DEFAULT_NAV_ITEMS: NavItem[] = [
+  { label: "Made", href: "/projects", order: 1, isExternal: false, enabled: true },
+  { label: "Thought", href: "/blog", order: 2, isExternal: false, enabled: true },
+  { label: "About", href: "/about", order: 3, isExternal: false, enabled: true },
+];
+
+export const DEFAULT_FOOTER_SOCIALS: FooterSocials = {
+  github: "https://github.com/csxtausif",
+  x: "https://x.com/csxtausif",
+  linkedin: "https://www.linkedin.com/in/buildwithtausif/",
+  email: "connect.tausifalam@outlook.com",
+};
+
+export const DEFAULT_SITE_SETTINGS: SiteSeoSettings = {
+  brandName: "bycsx",
+  railBio: "Software engineer exploring systems, minimal web tools, and tactile interfaces.",
+  navItems: DEFAULT_NAV_ITEMS,
+  colophonText: "bycsx · CC BY-NC-SA 4.0",
+  aboutColophonHeading: "About & Colophon",
+  aboutColophonBody:
+    "This is my personal studio on the web—built to stay quiet, fast, and durable. Education details and formal background live here so the front page stays focused on ideas and code.",
+  aboutColophonMeta: "Typeset in Newsreader, Plus Jakarta Sans & IBM Plex Mono.",
+  enableRss: true,
+  footerSocials: DEFAULT_FOOTER_SOCIALS,
+};
 
 const DEFAULT_AUTHOR: AuthorInfo = {
   name: "Tausif Alam",
@@ -79,6 +109,7 @@ const BLOG_SUMMARY_PROJECTION = `{
   "slug": slug.current,
   description,
   "tags": coalesce(tags[]->name, []),
+  format,
   pubDate,
   "_updatedAt": _updatedAt,
   readingTimeOverride,
@@ -101,13 +132,29 @@ const PROJECT_SUMMARY_PROJECTION = `{
   "wordCount": length(string::split(coalesce(pt::text(body), ""), " "))
 }`;
 
+function resolveBlogFormat(rawFormat: unknown, tags: string[]): BlogFormat {
+  if (rawFormat === "essay" || rawFormat === "rough-notes" || rawFormat === "build-log") {
+    return rawFormat;
+  }
+  const lowerTags = tags.map((t) => t.toLowerCase());
+  if (lowerTags.some((t) => t.includes("rough") || t.includes("note") || t.includes("sketch"))) {
+    return "rough-notes";
+  }
+  if (lowerTags.some((t) => t.includes("build") || t.includes("log"))) {
+    return "build-log";
+  }
+  return "essay";
+}
+
 function mapBlogSummary(raw: any): BlogPostSummary {
+  const tags = Array.isArray(raw.tags) ? raw.tags.filter(Boolean) : [];
   return {
     id: raw._id,
     title: raw.title,
     slug: raw.slug,
     description: raw.description || "",
-    tags: Array.isArray(raw.tags) ? raw.tags.filter(Boolean) : [],
+    tags,
+    format: resolveBlogFormat(raw.format, tags),
     pubDate: new Date(raw.pubDate),
     updatedAt: raw._updatedAt || new Date().toISOString(),
     readTimeMinutes: computeReadingTime(raw.wordCount, raw.readingTimeOverride),
@@ -188,6 +235,7 @@ export async function getBlogBySlug(slug: string): Promise<BlogPostDetail | null
     description,
     "tldrTakeaways": coalesce(tldrTakeaways, []),
     "tags": coalesce(tags[]->name, []),
+    format,
     pubDate,
     "_updatedAt": _updatedAt,
     readingTimeOverride,
@@ -258,6 +306,9 @@ export async function getBlogOgData(slug: string): Promise<OgRouteData | null> {
   const query = `*[_type == "blogPost" && slug.current == $slug][0]{
     title,
     description,
+    pubDate,
+    readingTimeOverride,
+    "wordCount": length(string::split(coalesce(pt::text(body), ""), " ")),
     "tags": coalesce(tags[]->name, []),
     seo {
       ogTitle,
@@ -269,13 +320,16 @@ export async function getBlogOgData(slug: string): Promise<OgRouteData | null> {
   const raw = await client.fetch<any>(query, { slug });
   if (!raw) return null;
 
+  const dateStr = raw.pubDate ? new Date(raw.pubDate).toISOString().slice(0, 10) : undefined;
   return {
     title: raw.seo?.ogTitle || raw.title,
     description: raw.seo?.ogDescription || raw.description || "",
-    category: raw.seo?.ogCategory || "ARTICLE",
+    category: raw.seo?.ogCategory || "WRITING",
     path: "blog",
     tags: Array.isArray(raw.tags) ? raw.tags.filter(Boolean) : [],
-    ctaText: raw.seo?.ogCtaText || "READ ARTICLE ↗",
+    ctaText: raw.seo?.ogCtaText || "READ NOTE",
+    date: dateStr,
+    readTimeMinutes: computeReadingTime(raw.wordCount, raw.readingTimeOverride),
   };
 }
 
@@ -286,6 +340,9 @@ export async function getProjectOgData(slug: string): Promise<OgRouteData | null
   const query = `*[_type == "project" && slug.current == $slug][0]{
     title,
     description,
+    pubDate,
+    readingTimeOverride,
+    "wordCount": length(string::split(coalesce(pt::text(body), ""), " ")),
     "tags": coalesce(tags[]->name, []),
     seo {
       ogTitle,
@@ -297,14 +354,42 @@ export async function getProjectOgData(slug: string): Promise<OgRouteData | null
   const raw = await client.fetch<any>(query, { slug });
   if (!raw) return null;
 
+  const dateStr = raw.pubDate ? new Date(raw.pubDate).toISOString().slice(0, 10) : undefined;
   return {
     title: raw.seo?.ogTitle || raw.title,
     description: raw.seo?.ogDescription || raw.description || "",
     category: raw.seo?.ogCategory || "CASE STUDY",
     path: "projects",
     tags: Array.isArray(raw.tags) ? raw.tags.filter(Boolean) : [],
-    ctaText: raw.seo?.ogCtaText || "VIEW CASE STUDY ↗",
+    ctaText: raw.seo?.ogCtaText || "VIEW PROJECT",
+    date: dateStr,
+    readTimeMinutes: computeReadingTime(raw.wordCount, raw.readingTimeOverride),
   };
+}
+
+function mapNavItems(rawItems: unknown): NavItem[] {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) {
+    return DEFAULT_NAV_ITEMS;
+  }
+
+  const normalized = rawItems
+    .filter((item: any) => item && typeof item.label === "string" && typeof item.href === "string")
+    .filter((item: any) => item.enabled !== false)
+    .filter((item: any) => {
+      const label = item.label.trim().toLowerCase();
+      const href = item.href.trim().toLowerCase();
+      return label !== "resume" && !href.startsWith("/resume");
+    })
+    .map((item: any, idx: number): NavItem => ({
+      label: item.label.trim(),
+      href: item.href.trim(),
+      order: typeof item.order === "number" ? item.order : idx + 1,
+      isExternal: Boolean(item.isExternal) || /^https?:\/\//i.test(item.href.trim()),
+      enabled: true,
+    }))
+    .sort((a, b) => a.order - b.order);
+
+  return normalized.length > 0 ? normalized : DEFAULT_NAV_ITEMS;
 }
 
 export async function getSiteSeoSettings(): Promise<SiteSeoSettings | null> {
@@ -312,6 +397,15 @@ export async function getSiteSeoSettings(): Promise<SiteSeoSettings | null> {
   if (!client) return null;
 
   const query = `*[_type == "siteSeoSettings"][0]{
+    brandName,
+    railBio,
+    navItems,
+    colophonText,
+    aboutColophonHeading,
+    aboutColophonBody,
+    aboutColophonMeta,
+    enableRss,
+    footerSocials,
     siteTitle,
     siteDescription,
     defaultKeywords,
@@ -323,6 +417,20 @@ export async function getSiteSeoSettings(): Promise<SiteSeoSettings | null> {
   if (!raw) return null;
 
   return {
+    brandName: raw.brandName || DEFAULT_SITE_SETTINGS.brandName,
+    railBio: raw.railBio || DEFAULT_SITE_SETTINGS.railBio,
+    navItems: mapNavItems(raw.navItems),
+    colophonText: raw.colophonText || DEFAULT_SITE_SETTINGS.colophonText,
+    aboutColophonHeading: raw.aboutColophonHeading || DEFAULT_SITE_SETTINGS.aboutColophonHeading,
+    aboutColophonBody: raw.aboutColophonBody || DEFAULT_SITE_SETTINGS.aboutColophonBody,
+    aboutColophonMeta: raw.aboutColophonMeta || DEFAULT_SITE_SETTINGS.aboutColophonMeta,
+    enableRss: typeof raw.enableRss === "boolean" ? raw.enableRss : DEFAULT_SITE_SETTINGS.enableRss,
+    footerSocials: {
+      github: raw.footerSocials?.github || DEFAULT_FOOTER_SOCIALS.github,
+      x: raw.footerSocials?.x || DEFAULT_FOOTER_SOCIALS.x,
+      linkedin: raw.footerSocials?.linkedin || DEFAULT_FOOTER_SOCIALS.linkedin,
+      email: raw.footerSocials?.email || DEFAULT_FOOTER_SOCIALS.email,
+    },
     siteTitle: raw.siteTitle || undefined,
     siteDescription: raw.siteDescription || undefined,
     defaultKeywords: Array.isArray(raw.defaultKeywords) ? raw.defaultKeywords.filter(Boolean) : undefined,
@@ -330,6 +438,77 @@ export async function getSiteSeoSettings(): Promise<SiteSeoSettings | null> {
     blogIndexSeo: mapSeoMeta(raw.blogIndexSeo),
     projectsIndexSeo: mapSeoMeta(raw.projectsIndexSeo),
   };
+}
+
+export async function getResolvedSiteSettings(): Promise<SiteSeoSettings> {
+  try {
+    const [seoSettings, homeSocials] = await Promise.all([
+      getSiteSeoSettings(),
+      getSocialLinks(),
+    ]);
+
+    const mergedSocials: FooterSocials = {
+      github:
+        seoSettings?.footerSocials?.github ||
+        (homeSocials?.showGithub !== false ? homeSocials?.github : undefined) ||
+        DEFAULT_FOOTER_SOCIALS.github,
+      x:
+        seoSettings?.footerSocials?.x ||
+        (homeSocials?.showX !== false ? homeSocials?.x : undefined) ||
+        DEFAULT_FOOTER_SOCIALS.x,
+      linkedin:
+        seoSettings?.footerSocials?.linkedin ||
+        (homeSocials?.showLinkedin !== false ? homeSocials?.linkedin : undefined) ||
+        DEFAULT_FOOTER_SOCIALS.linkedin,
+      email:
+        seoSettings?.footerSocials?.email ||
+        (homeSocials?.showEmail !== false ? homeSocials?.email : undefined) ||
+        DEFAULT_FOOTER_SOCIALS.email,
+    };
+
+    if (!seoSettings) {
+      return {
+        ...DEFAULT_SITE_SETTINGS,
+        footerSocials: mergedSocials,
+      };
+    }
+
+    return {
+      ...seoSettings,
+      footerSocials: mergedSocials,
+    };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export async function getReadingList(): Promise<ReadingItem[]> {
+  const client = getSanityClient();
+  if (!client) return [];
+
+  try {
+    const query = `*[_type == "readingItem"] | order(order asc, _createdAt desc){
+      "_id": _id,
+      title,
+      author,
+      status,
+      note,
+      url,
+      order
+    }`;
+    const rows = await client.fetch<any[]>(query);
+    return (rows || []).map((raw, idx) => ({
+      id: raw._id || `book-${idx}`,
+      title: raw.title || "Untitled",
+      author: raw.author || "Unknown",
+      status: raw.status === "finished" ? "finished" : "reading",
+      note: raw.note || undefined,
+      url: raw.url || undefined,
+      order: typeof raw.order === "number" ? raw.order : idx + 1,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export async function getAllSitemapEntries(): Promise<{
@@ -403,6 +582,7 @@ export async function getHomePageSettings(): Promise<HomePageSettings | null> {
   if (!client) return null;
 
   const query = `*[_type == "homePageSettings"][0]{
+    headline,
     animationTitle,
     bio,
     socials,
@@ -446,6 +626,7 @@ export async function getHomePageSettings(): Promise<HomePageSettings | null> {
     : undefined;
 
   return {
+    headline: typeof raw.headline === "string" && raw.headline.trim().length > 0 ? raw.headline.trim() : undefined,
     animationTitle: anim
       ? {
           fixedText: typeof anim.fixedText === "string" ? anim.fixedText : undefined,

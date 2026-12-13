@@ -25,21 +25,30 @@ const STATIC_HUBS: Record<string, OgRouteData> = {
     ctaText: "BROWSE ARTICLES ↗",
   },
   projects: {
-    title: "Projects – Tausif Alam | Full Stack & Backend Work",
+    title: "Made – Tausif Alam | Systems & Case Studies",
     description:
       "Explore Tausif Alam’s projects, from backend systems to full stack apps built with Node.js and PostgreSQL.",
-    category: "PROJECTS",
+    category: "MADE",
     path: "projects",
     tags: ["projects", "engineering", "showcase"],
-    ctaText: "VIEW PROJECTS ↗",
+    ctaText: "VIEW PROJECTS",
+  },
+  about: {
+    title: "About – Tausif Alam | bycsx",
+    description:
+      "Background, engineering focus, education, and studio colophon.",
+    category: "ABOUT",
+    path: "about",
+    tags: ["tausif-alam", "bycsx"],
+    ctaText: "ABOUT",
   },
   "404": {
     title: "404 – Page Not Found",
-    description: "The requested coordinates could not be located in this sector.",
-    category: "SYSTEM ERROR",
+    description: "The requested page could not be located.",
+    category: "404",
     path: "404",
-    tags: ["lost-in-space"],
-    ctaText: "RETURN HOME ↗",
+    tags: ["not-found"],
+    ctaText: "RETURN HOME",
   },
 };
 

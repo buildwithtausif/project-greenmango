@@ -1,6 +1,4 @@
 ---
-import { ArrowUpRight } from "lucide-react";
-
 interface Props {
   url: string;
   label: string;
@@ -16,27 +14,27 @@ const isExternal = /^https?:\/\//i.test(url);
   href={url}
   target={isExternal ? "_blank" : undefined}
   rel={isExternal ? "noopener noreferrer" : undefined}
-  class="not-prose group my-6 flex items-center justify-between gap-4 rounded-lg border border-zinc-800 bg-zinc-950/70 p-4 sm:p-5 hover:border-lime-400/50 hover:bg-zinc-900/60 transition-all duration-200 shadow-lg"
+  class="not-prose group my-6 flex items-center justify-between gap-4 rounded-sm border border-[var(--line)] bg-[var(--surface)]/45 p-4 sm:p-5 hover:bg-[var(--surface)] hover:border-[var(--accent)] transition-colors no-underline"
 >
   <div class="min-w-0">
-    <div class="flex items-center gap-2 mb-1">
+    <div class="flex flex-wrap items-center gap-2 mb-1">
       {badge && (
-        <span class="inline-flex items-center rounded-xs bg-lime-400/10 px-2 py-0.5 text-[10px] font-mono font-bold text-lime-400 border border-lime-400/30 uppercase tracking-wider">
+        <span class="mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-xs border border-[var(--line)] bg-[var(--surface)] text-[var(--accent)]">
           {badge}
         </span>
       )}
-      <span class="text-[11px] font-mono text-zinc-500 truncate">{url}</span>
+      <span class="mono text-[11px] text-[var(--muted)] truncate">{url}</span>
     </div>
-    <h4 class="text-sm sm:text-base font-bold text-neutral-100 group-hover:text-lime-400 transition-colors m-0 truncate">
+    <h4 class="text-base font-medium text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors m-0 truncate">
       {label}
     </h4>
     {description && (
-      <p class="text-xs text-zinc-400 mt-1 m-0 line-clamp-2 font-sans leading-relaxed">
+      <p class="text-xs text-[var(--muted)] mt-1 m-0 line-clamp-2 leading-relaxed">
         {description}
       </p>
     )}
   </div>
-  <div class="shrink-0 p-2 rounded-sm bg-zinc-900 border border-zinc-800 text-zinc-400 group-hover:text-lime-400 group-hover:border-lime-400/40 transition-colors">
-    <ArrowUpRight size={16} />
-  </div>
+  <span class="mono text-sm text-[var(--muted)] group-hover:text-[var(--ink)] shrink-0">
+    ↗
+  </span>
 </a>

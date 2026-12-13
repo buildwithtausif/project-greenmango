@@ -19,12 +19,20 @@ export const homePageSettings = defineType({
   title: "Homepage Content",
   type: "document",
   groups: [
-    { name: "animation", title: "Animation Text", default: true },
-    { name: "bio", title: "Homepage Bio" },
+    { name: "bio", title: "Headline & Bio", default: true },
+    { name: "animation", title: "Legacy Animation Text" },
     { name: "socials", title: "Socials" },
     { name: "education", title: "Education Timeline" },
   ],
   fields: [
+    defineField({
+      name: "headline",
+      title: "Homepage Editorial Headline",
+      type: "string",
+      group: "bio",
+      initialValue: "Building quiet, resilient software and writing down what breaks along the way.",
+      description: "Primary serif headline rendered at the top of the homepage.",
+    }),
     defineField({
       name: "animationTitle",
       title: "Hero Animation Text",

@@ -1,0 +1,153 @@
+---
+import BaseLayout from "@layouts/BaseLayout.astro";
+import BlockRenderer from "@components/cms/BlockRenderer.astro";
+import { getHomePageSettings, getResolvedSiteSettings } from "@lib/cms/queries";
+import { parsePortableBody } from "@lib/cms/portableText";
+import type { EducationTimelineItem } from "@lib/cms/types";
+import { setEdgeCacheHeaders } from "@utils/cache";
+
+export const prerender = false;
+setEdgeCacheHeaders(Astro.response.headers);
+
+const [homeContent, settings] = await Promise.all([
+  getHomePageSettings(),
+  getResolvedSiteSettings(),
+]);
+
+const bioParsed = homeContent?.bio?.length ? parsePortableBody(homeContent.bio) : null;
+
+const DEFAULT_EDUCATION: EducationTimelineItem[] = [
+  {
+    title: "Bachelor's of Computer Application",
+    period: "2025 — 2028 (Present)",
+    institution: "Guru Gobind Singh Indraprastha University",
+    location: "Delhi, India",
+    isCurrent: true,
+    badges: [
+      { label: "Current SGPA: 9.64", tone: "lime" },
+      { label: "CGPA: 9.55", tone: "red" },
+    ],
+  },
+  {
+    title: "High School - PCM (2023-2024)",
+    isCurrent: false,
+    badges: [{ label: "CGPA: 8.45", tone: "zinc" }],
+  },
+];
+
+const educationTitle = homeContent?.educationTitle || "Education";
+const educationItems =
+  homeContent?.educationTimeline && homeContent.educationTimeline.length > 0
+    ? homeContent.educationTimeline
+    : DEFAULT_EDUCATION;
+
+const emailHref = settings.footerSocials.email
+  ? settings.footerSocials.email.startsWith("mailto:")
+    ? settings.footerSocials.email
+    : `mailto:${settings.footerSocials.email}`
+  : "mailto:connect.tausifalam@outlook.com";
+---
+
+<BaseLayout
+  title={`About – Tausif Alam | ${settings.brandName}`}
+  desc={`Background, engineering focus, education, and studio colophon for Tausif Alam (${settings.brandName}).`}
+  imageUrl="/og/about.png"
+>
+  <section class="pb-10">
+    <p class="mono text-[0.72rem] uppercase tracking-[0.08em] text-[var(--accent)] mb-3">
+      About
+    </p>
+    <h1 class="editorial-h1 serif text-3xl sm:text-4xl text-[var(--ink)] leading-[1.15] mt-0 mb-5">
+      Tausif Alam
+    </h1>
+
+    <div class="editorial-body editorial-prose max-w-[62ch] text-[var(--ink)]">
+      {bioParsed ? (
+        <BlockRenderer segments={bioParsed.segments} />
+      ) : (
+        <p>
+          I’m Tausif — a software engineer focused on backend architecture, relational databases, and
+          developer tooling. I like building small, dependable systems and keeping rough notes on
+          how they evolve.
+        </p>
+      )}
+      <p class="mt-4">
+        Want to collaborate or talk systems? Write to me at{" "}
+        <a href={emailHref}>{settings.footerSocials.email || "connect.tausifalam@outlook.com"}</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- Education Timeline (Moved from Homepage) -->
+  <section class="py-10 border-t border-[var(--line)]">
+    <div class="mono text-[0.72rem] uppercase tracking-[0.08em] text-[var(--muted)] flex items-center justify-between mb-6">
+      <span>{educationTitle}</span>
+      <span>Academic</span>
+    </div>
+
+    <ol class="relative border-l border-[var(--line)] ml-2 pl-6 space-y-8 m-0 list-none">
+      {educationItems.map((item) => (
+        <li class="relative">
+          <span
+            class="absolute -left-[29px] top-2 w-2.5 h-2.5 rounded-full border border-[var(--bg)]"
+            style={`background-color: ${
+              item.isCurrent ? "var(--accent)" : "var(--palette-indigo)"
+            };`}
+          ></span>
+
+          {item.period && (
+            <time class="mono text-xs text-[var(--muted)] block mb-1">
+              {item.period}
+            </time>
+          )}
+          <h3 class="serif text-lg font-medium text-[var(--ink)] m-0">
+            {item.title}
+          </h3>
+          {(item.institution || item.location) && (
+            <p class="text-sm text-[var(--muted)] mt-1 mb-0">
+              {[item.institution, item.location].filter(Boolean).join(" · ")}
+            </p>
+          )}
+          {item.badges && item.badges.length > 0 && (
+            <div class="flex flex-wrap gap-2 mt-2.5">
+              {item.badges.map((badge) => (
+                <span class="mono text-[11px] px-2 py-0.5 rounded-xs border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]">
+                  {badge.label}
+                </span>
+              ))}
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <!-- Studio Colophon Card (CMS-driven + Dark Palette SVG lockup) -->
+  <section class="py-10 border-t border-[var(--line)]">
+    <div class="mono text-[0.72rem] uppercase tracking-[0.08em] text-[var(--muted)] flex items-center justify-between mb-5">
+      <span>{settings.aboutColophonHeading}</span>
+      <span>{settings.brandName}</span>
+    </div>
+
+    <div class="flex items-start gap-5 flex-wrap">
+      <div class="shrink-0">
+        <img
+          src="/withtxt.svg"
+          alt="CSX studio mark"
+          width="82"
+          height="82"
+          class="w-[82px] h-[82px] rounded-[8px] border border-[var(--line)] bg-[linear-gradient(135deg,rgba(24,0,174,0.45),rgba(95,62,182,0.28))]"
+        />
+      </div>
+
+      <div class="flex-1 min-w-[220px] space-y-2.5">
+        <p class="text-[0.92rem] leading-[1.65] text-[var(--ink)] m-0">
+          {settings.aboutColophonBody}
+        </p>
+        <p class="mono text-[0.76rem] text-[var(--muted)] m-0">
+          {settings.aboutColophonMeta}
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

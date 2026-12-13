@@ -28,7 +28,7 @@ export function getSanityClient(): SanityClient | null {
       projectId: sanityConfig.projectId,
       dataset: sanityConfig.dataset,
       apiVersion: sanityConfig.apiVersion,
-      useCdn: !sanityConfig.token,
+      useCdn: false,
       token: sanityConfig.token || undefined,
       perspective: "published",
     });

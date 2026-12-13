@@ -8,7 +8,7 @@ const homeProjects = await getHomeShowcaseProjects();
   homeProjects.length > 0 && (
     <div class="mt-8 mb-6">
       <div class="flex flex-row items-center gap-4 mb-6">
-        <div class="p-2 bg-lime-400/10 rounded-md ring-1 ring-lime-400/20 text-lime-400">
+        <div class="p-2 bg-[var(--palette-indigo)]/18 rounded-md ring-1 ring-[var(--palette-indigo)]/40 text-[var(--accent)]">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="24"
@@ -29,47 +29,47 @@ const homeProjects = await getHomeShowcaseProjects();
             </>
           </svg>
         </div>
-        <h2 class="m-0! text-2xl font-extrabold text-white leading-none tracking-wider capitalize">
+        <h2 class="m-0! text-2xl font-extrabold text-[var(--ink)] leading-none tracking-wider capitalize">
           Featured Projects
         </h2>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {homeProjects.map((project) => (
-          <div class="group relative flex flex-col justify-between bg-zinc-900/50 border border-zinc-800 hover:border-lime-400/50 rounded-xl p-5 transition-all duration-300 hover:bg-zinc-800/50 overflow-hidden">
-            <div class="absolute -right-4 -top-4 w-24 h-24 bg-lime-400/10 blur-2xl rounded-full group-hover:bg-lime-400/20 transition-all duration-500" />
+          <div class="group relative flex flex-col justify-between bg-[var(--surface)]/75 border border-[var(--line)] hover:border-[var(--accent)] rounded-xl p-5 transition-all duration-300 hover:bg-[var(--surface-2)]/85 overflow-hidden">
+            <div class="absolute -right-4 -top-4 w-24 h-24 bg-[var(--palette-indigo)]/20 blur-2xl rounded-full group-hover:bg-[var(--palette-pink)]/25 transition-all duration-500" />
 
             <div class="relative z-10">
               <div class="flex items-start justify-between mb-2">
-                <h3 class="text-xl font-bold text-neutral-100 m-0 group-hover:text-lime-400 transition-colors">
+                <h3 class="text-xl font-bold text-[var(--ink)] m-0 group-hover:text-[var(--accent)] transition-colors">
                   <a
                     href={`/project/${project.slug}`}
-                    class="focus:outline-none"
+                    class="focus:outline-none no-underline text-inherit"
                   >
                     <span class="absolute inset-0" aria-hidden="true" />
                     {project.title}
                   </a>
                 </h3>
                 {project.version && (
-                  <span class="inline-flex items-center rounded-sm bg-zinc-800 px-2 py-0.5 text-xs font-mono font-medium text-zinc-400 ring-1 ring-inset ring-zinc-700/50">
+                  <span class="inline-flex items-center rounded-sm bg-[var(--surface-2)] px-2 py-0.5 text-xs font-mono font-medium text-[var(--accent)] ring-1 ring-inset ring-[var(--line)]">
                     v{project.version}
                   </span>
                 )}
               </div>
 
-              <p class="text-sm text-neutral-400 line-clamp-3 mb-4 font-sans leading-relaxed">
+              <p class="text-sm text-[var(--muted)] line-clamp-3 mb-4 font-sans leading-relaxed">
                 {project.description}
               </p>
             </div>
 
             <div class="relative z-10 flex flex-wrap items-center gap-2 mt-auto">
               {project.tags.slice(0, 3).map((tag: string) => (
-                <span class="inline-flex items-center rounded-full bg-zinc-800/80 px-2.5 py-0.5 text-[10px] font-medium text-zinc-300 tracking-wide uppercase">
+                <span class="inline-flex items-center rounded-full bg-[var(--surface-2)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--muted)] border border-[var(--line)] tracking-wide uppercase">
                   {tag}
                 </span>
               ))}
               {project.tags.length > 3 && (
-                <span class="text-xs text-zinc-500 font-mono">
+                <span class="text-xs text-[var(--muted)] font-mono">
                   +{project.tags.length - 3}
                 </span>
               )}

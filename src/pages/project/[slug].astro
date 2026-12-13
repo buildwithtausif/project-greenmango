@@ -1,25 +1,27 @@
 ---
-import "@styles/global.css";
-import PostLayout from "@layouts/postLayout.astro";
-import BlogLayout from "@layouts/blogLayout.astro";
+import BaseLayout from "@layouts/BaseLayout.astro";
 import UpsideDown from "@components/UpsideDown.astro";
 import ReadingProgressBar from "@components/ReadingProgressBar.astro";
 import TableOfContents from "@components/TableOfContents.astro";
 import TldrBox from "@components/TldrBox.astro";
 import MediaLightbox from "@components/MediaLightbox.astro";
 import ArticleFooter from "@components/ArticleFooter.astro";
+import ThemeToggle from "@components/ThemeToggle";
 import BlockRenderer from "@components/cms/BlockRenderer.astro";
-import { getProjectBySlug } from "@lib/cms/queries";
+import { getAllProjectSummaries, getProjectBySlug, getResolvedSiteSettings } from "@lib/cms/queries";
 import { parsePortableBody } from "@lib/cms/portableText";
 import { resolveCmsSeo } from "@utils/seoConfig";
 import { setEdgeCacheHeaders } from "@utils/cache";
 import countReadingMinutes from "@utils/readingMin";
-import formatRelativeTime from "@utils/relativeTime";
 
 export const prerender = false;
 
 const { slug } = Astro.params;
-const project = slug ? await getProjectBySlug(slug) : null;
+const [project, allProjects, settings] = await Promise.all([
+  slug ? getProjectBySlug(slug) : Promise.resolve(null),
+  getAllProjectSummaries(),
+  getResolvedSiteSettings(),
+]);
 
 if (!project) {
   Astro.response.status = 404;
@@ -31,10 +33,18 @@ const parsed = project ? parsePortableBody(project.body) : { segments: [], headi
 const readTime = project
   ? project.readTimeMinutes || Math.max(1, countReadingMinutes(parsed.wordCount))
   : 0;
-const relativeDate = project ? formatRelativeTime(project.pubDate) : "";
-const parsedUpdatedAt = project?.updatedAt ? new Date(project.updatedAt) : null;
-const lastUpdatedDate = parsedUpdatedAt && !isNaN(parsedUpdatedAt.getTime()) ? parsedUpdatedAt : null;
-const lastUpdatedRelative = lastUpdatedDate ? formatRelativeTime(lastUpdatedDate) : "";
+
+const formattedDate = project
+  ? project.pubDate.toLocaleDateString("en-US", {
+      month: "short",
+      year: "numeric",
+    })
+  : "";
+
+const currentIdx = project ? allProjects.findIndex((p) => p.slug === project.slug) : -1;
+const prevProject =
+  currentIdx >= 0 && currentIdx + 1 < allProjects.length ? allProjects[currentIdx + 1] : null;
+const nextProject = currentIdx > 0 ? allProjects[currentIdx - 1] : null;
 
 const seo = project
   ? resolveCmsSeo(
@@ -52,15 +62,15 @@ const seo = project
 ---
 
 {!project || !seo ? (
-  <BlogLayout
-    title="404 - Not Found | buildwithtausif"
-    desc="Friends don't lie. But this link did... the page you're looking for is nowhere to be found."
+  <BaseLayout
+    title={`404 - Not Found | ${settings.brandName}`}
+    desc="The requested project case study could not be found."
     noIndex={true}
   >
     <UpsideDown type="404" />
-  </BlogLayout>
+  </BaseLayout>
 ) : (
-  <PostLayout
+  <BaseLayout
     title={seo.title}
     desc={seo.desc}
     keywords={seo.keywords}
@@ -73,153 +83,174 @@ const seo = project
     publishedTime={project.pubDate.toISOString()}
     modifiedTime={project.updatedAt}
   >
-    <ReadingProgressBar totalMinutes={readTime} />
-    <MediaLightbox />
-
-    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 font-sans text-neutral-100">
-      {/* Breadcrumb Bar */}
-      <nav class="breadcrumb-nav flex items-center gap-2 text-xs font-mono text-zinc-400 mb-6 flex-wrap">
-        <a href="/" class="hover:text-lime-400 transition-colors">[H] HOME</a>
-        <span class="text-zinc-600">/</span>
-        <a href="/projects" class="hover:text-lime-400 transition-colors">PROJECTS</a>
-        <span class="text-zinc-600">/</span>
-        <span class="text-zinc-400 truncate max-w-[200px] sm:max-w-sm">
-          {project.title}
-        </span>
-      </nav>
-
-      {/* Project Hero Header Card */}
-      <header class="max-w-4xl mx-auto mb-10 bg-zinc-950/80 border border-zinc-800 p-6 sm:p-10 rounded-xl relative overflow-hidden shadow-2xl">
-        {/* Background Ambient Glow */}
-        <div
-          class="absolute -right-16 -top-16 w-56 h-56 bg-lime-400/10 blur-3xl rounded-full pointer-events-none"
+    <!-- 1. PC Sticky Left Sidebar (>= 1024px) -->
+    <div slot="rail" class="flex flex-col gap-6">
+      <div>
+        <a
+          href="/"
+          class="inline-flex items-center gap-2.5 no-underline text-[var(--ink)] group"
         >
+          <img
+            src="/notxt.svg"
+            alt={settings.brandName}
+            width="30"
+            height="30"
+            class="w-[30px] h-[30px] shrink-0 block"
+          />
+          <span class="serif text-[1.2rem] font-medium tracking-[-0.02em] text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors leading-none">
+            {settings.brandName}
+          </span>
+        </a>
+        <div class="mt-2.5">
+          <a
+            href="/projects"
+            class="mono text-[0.74rem] text-[var(--muted)] hover:text-[var(--accent)] no-underline transition-colors"
+          >
+            ← All Projects
+          </a>
+        </div>
+      </div>
+
+      <ReadingProgressBar totalMinutes={readTime} variant="rail" />
+
+      <TableOfContents headings={parsed.headings} variant="rail" />
+
+      <div class="pt-4 border-t border-[var(--line)] flex flex-col gap-3">
+        <div class="mono text-[0.74rem] text-[var(--muted)] leading-[1.6]">
+          {formattedDate}{project.version ? ` · v${project.version}` : ""}
+          <br />
+          {readTime} min read
+        </div>
+        {project.tags.length > 0 && (
+          <div class="flex flex-wrap gap-1.5">
+            {project.tags.slice(0, 4).map((tag) => (
+              <span class="mono text-[0.69rem] text-[var(--muted)] border border-[var(--line)] rounded-[4px] px-1.5 py-0.5">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+        <div>
+          <ThemeToggle client:load />
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Tablet & Mobile Sticky Top Bar (< 1024px) -->
+    <div slot="mobile-header">
+      <div class="h-[50px] px-4 md:px-6 flex items-center justify-between gap-2 max-w-[768px] mx-auto">
+        <div class="flex items-center gap-3 min-w-0">
+          <a
+            href="/"
+            class="inline-flex items-center gap-2 no-underline text-[var(--ink)] shrink-0"
+          >
+            <img
+              src="/notxt.svg"
+              alt={settings.brandName}
+              width="24"
+              height="24"
+              class="w-6 h-6 shrink-0 block"
+            />
+            <span class="serif text-[1.08rem] font-medium tracking-[-0.02em] text-[var(--ink)] leading-none">
+              {settings.brandName}
+            </span>
+          </a>
+          <a
+            href="/projects"
+            class="hidden sm:inline mono text-[0.72rem] text-[var(--muted)] hover:text-[var(--accent)] no-underline"
+          >
+            ← Made
+          </a>
         </div>
 
-        <div class="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div>
-            {/* Tag Pills & Version */}
-            <div class="flex flex-wrap items-center gap-2 mb-4">
-              {project.tags.map((tag: string) => (
-                <span class="inline-flex items-center rounded-xs bg-zinc-900 border border-zinc-800 px-2.5 py-1 text-[11px] font-mono font-bold text-lime-400 uppercase tracking-widest">
-                  #{tag}
-                </span>
-              ))}
-              {project.version && (
-                <span class="inline-flex items-center rounded-xs bg-lime-400/10 px-2 py-0.5 text-[11px] font-mono font-bold text-lime-400 border border-lime-400/30">
-                  v{project.version}
-                </span>
-              )}
-            </div>
+        <div class="flex items-center gap-1.5 min-w-0 shrink">
+          {parsed.headings.length > 0 && (
+            <button
+              type="button"
+              id="mobile-toc-toggle"
+              aria-expanded="false"
+              class="bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--accent)] text-[var(--ink)] rounded-full px-2.5 py-1 text-[0.72rem] cursor-pointer inline-flex items-center gap-1.5 max-w-[185px] min-w-0 transition-colors"
+            >
+              <span id="mobile-active-label" class="truncate">On this page</span>
+              <span data-reading-pct class="mono text-[0.72rem] text-[var(--accent)] shrink-0">0%</span>
+              <span class="text-[0.62rem] shrink-0">▾</span>
+            </button>
+          )}
+          <ThemeToggle client:load compact={true} />
+        </div>
+      </div>
 
-            {/* Main Title */}
-            <h1 class="text-3xl sm:text-5xl font-extrabold text-neutral-100 tracking-tight leading-[1.12] mb-4 font-sans">
-              {project.title}
-            </h1>
+      <TableOfContents headings={parsed.headings} variant="mobile" />
+      <ReadingProgressBar totalMinutes={readTime} variant="mobile" />
+    </div>
 
-            {/* Tagline */}
-            <p class="text-base sm:text-lg text-neutral-400 max-w-2xl leading-relaxed m-0 font-sans">
-              {project.description}
-            </p>
+    <MediaLightbox />
+
+    <article class="pb-4">
+      <header class="mb-8">
+        <div class="mono text-[0.74rem] text-[var(--muted)] mb-2.5 flex items-center gap-2">
+          <span>Made{project.version ? ` / v${project.version}` : ""}</span>
+        </div>
+
+        <h1 class="editorial-h1 serif text-[1.65rem] md:text-[2.1rem] lg:text-[2.65rem] text-[var(--ink)] leading-[1.12] mt-0 mb-5">
+          {project.title}
+        </h1>
+
+        <TldrBox
+          summary={project.description}
+          takeaways={project.tldrTakeaways}
+        />
+
+        <div class="pb-5 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            {project.liveUrl && (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mono text-[0.74rem] font-medium px-3 py-1.5 rounded-[6px] border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 no-underline transition-opacity"
+              >
+                Live Demo ↗
+              </a>
+            )}
+            {project.github && (
+              <a
+                href={project.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mono text-[0.74rem] px-3 py-1.5 rounded-[6px] border border-[var(--line)] bg-transparent text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--surface)] no-underline transition-colors"
+              >
+                Source ↗
+              </a>
+            )}
           </div>
 
-          {/* Action / Metadata Side */}
-          <div class="article-meta-strip flex flex-row flex-wrap md:flex-col gap-3 items-start md:items-end shrink-0 pt-2 border-t md:border-t-0 border-zinc-800">
-            <div class="flex items-center gap-2.5">
-              {project.liveUrl && (
-                <a
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1.5 bg-zinc-900 border border-lime-400/50 text-lime-400 hover:bg-lime-400 hover:text-stone-950 font-mono font-bold px-3.5 py-2 rounded-sm transition-colors text-xs"
-                >
-                  LIVE DEMO ↗
-                </a>
-              )}
-              {project.github && (
-                <a
-                  href={project.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-2 bg-neutral-100 text-stone-950 hover:bg-lime-400 font-mono font-bold px-4 py-2 rounded-sm transition-colors text-xs"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-                    <path d="M9 18c-4.51 2-5-2-7-2" />
-                  </svg>
-                  VIEW SOURCE
-                </a>
-              )}
-            </div>
-
-            <div class="flex flex-col gap-1 text-xs text-zinc-400 font-mono text-left md:text-right">
-              <span>
-                {project.pubDate.toLocaleDateString("en-US", {
-                  month: "short",
-                  year: "numeric",
-                })}
-                <span class="text-lime-400/90 ml-1">({relativeDate})</span>
-              </span>
-              {lastUpdatedDate && (
-                <span class="text-[11px] text-zinc-500">
-                  LAST UPDATED{" "}
-                  <time datetime={project.updatedAt} class="text-zinc-400">
-                    {lastUpdatedDate.toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </time>
-                  {lastUpdatedRelative && (
-                    <span class="text-lime-400/80 ml-1">({lastUpdatedRelative})</span>
-                  )}
-                </span>
-              )}
-              <span class="text-zinc-500">
-                {readTime} MIN READ
-              </span>
-            </div>
+          <div class="mono text-[0.74rem] text-[var(--muted)] flex flex-wrap items-center gap-2">
+            <span>{formattedDate}</span>
+            <span>·</span>
+            <span>{readTime} min read</span>
           </div>
         </div>
       </header>
 
-      {/* Reading Content Grid (Desktop: Center Reading Column + Sticky Right TOC) */}
-      <div class="reading-content-grid flex flex-col lg:flex-row items-start justify-center gap-8 lg:gap-12 max-w-6xl mx-auto">
-        
-        {/* Primary Reading Center Column */}
-        <div class="reading-column w-full max-w-3xl min-w-0">
-          {/* TL;DR Executive Summary */}
-          <TldrBox
-            summary={project.description}
-            takeaways={project.tldrTakeaways}
-            tags={project.tags}
-          />
-
-          {/* In-Article Table of Contents (Strictly Mobile/Tablet only, hidden on lg+) */}
-          <TableOfContents headings={parsed.headings} variant="mobile" />
-
-          {/* Zen Body Prose */}
-          <article class="content w-full prose prose-invert prose-zinc max-w-none text-zinc-300 text-base sm:text-[17px] leading-relaxed font-sans prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-neutral-100 prose-a:text-lime-400 prose-a:no-underline hover:prose-a:underline prose-code:text-lime-300">
-            <BlockRenderer segments={parsed.segments} />
-          </article>
-
-          {/* Project Milestone Footer */}
-          <ArticleFooter currentTitle={project.title} type="project" />
-        </div>
-
-        {/* Desktop Sticky Table of Contents (Strictly Desktop lg+ only, hidden on mobile) */}
-        <TableOfContents headings={parsed.headings} variant="desktop" />
+      <div class="editorial-body editorial-prose prose max-w-none">
+        <BlockRenderer segments={parsed.segments} />
       </div>
-    </main>
-  </PostLayout>
+
+      <ArticleFooter
+        currentTitle={project.title}
+        type="project"
+        prevItem={
+          prevProject
+            ? { title: prevProject.title, href: `/project/${prevProject.slug}` }
+            : null
+        }
+        nextItem={
+          nextProject
+            ? { title: nextProject.title, href: `/project/${nextProject.slug}` }
+            : null
+        }
+      />
+    </article>
+  </BaseLayout>
 )}

@@ -1,26 +1,26 @@
 ---
-import "../styles/global.css";
-import { Image } from "astro:assets";
-import Layout from "@layouts/Layout.astro";
-import ScramblingTitle from "@components/ScramblingTitle.astro";
-import Featured from "@components/featured.astro";
-import Terminal from "@components/terminal.astro";
-import ProjectShowcase from "@components/ProjectShowcase.astro";
+import BaseLayout from "@layouts/BaseLayout.astro";
 import BlockRenderer from "@components/cms/BlockRenderer.astro";
-import { getHomePageSettings, getSiteSeoSettings } from "@lib/cms/queries";
+import {
+  getAllBlogSummaries,
+  getAllProjectSummaries,
+  getHomePageSettings,
+  getHomeShowcaseProjects,
+  getSiteSeoSettings,
+} from "@lib/cms/queries";
 import { parsePortableBody } from "@lib/cms/portableText";
-import type { EducationBadge, EducationTimelineItem } from "@lib/cms/types";
 import { resolveCmsSeo } from "@utils/seoConfig";
 import { setEdgeCacheHeaders } from "@utils/cache";
-// images
-import swissKnife from "@res/images/icons/swiss_knife.svg";
 
 export const prerender = false;
 setEdgeCacheHeaders(Astro.response.headers);
 
-const [siteSettings, homeContent] = await Promise.all([
+const [siteSettings, homeContent, showcaseProjects, allProjects, posts] = await Promise.all([
   getSiteSeoSettings(),
   getHomePageSettings(),
+  getHomeShowcaseProjects(),
+  getAllProjectSummaries(),
+  getAllBlogSummaries(),
 ]);
 
 const seo = resolveCmsSeo(
@@ -34,55 +34,15 @@ const seo = resolveCmsSeo(
   siteSettings?.homeSeo
 );
 
-const anim = homeContent?.animationTitle;
-const fixedTitle = {
-  text: anim?.fixedText ?? "Hey There,",
-  effect: anim?.fixedEffect ?? ("scramble" as const),
-  renderFirst: anim?.renderFixedFirst ?? true,
-};
-const fluidTitles = anim?.fluidTexts?.map((item) => ({
-  text: item.text,
-  effect: item.effect || ("scramble" as const),
-}));
-const fluidOnNewLine = anim?.fluidOnNewLine ?? true;
-const runInfinite = anim?.runInfinite ?? true;
-const runDelay = anim?.runDelay ?? 2000;
-
+const headline =
+  homeContent?.headline ||
+  "Building quiet, resilient software and writing down what breaks along the way.";
 const bioParsed = homeContent?.bio?.length ? parsePortableBody(homeContent.bio) : null;
-
-const DEFAULT_EDUCATION: EducationTimelineItem[] = [
-  {
-    title: "Bachelor's of Computer Application",
-    period: "2025 — 2028 (Present)",
-    institution: "Guru Gobind Singh Indraprastha University",
-    location: "Delhi, India",
-    isCurrent: true,
-    badges: [
-      { label: "Current SGPA: 9.64", tone: "lime" },
-      { label: "CGPA: 9.55", tone: "red" },
-    ],
-  },
-  {
-    title: "High School - PCM (2023-2024)",
-    isCurrent: false,
-    badges: [{ label: "CGPA: 8.45", tone: "zinc" }],
-  },
-];
-
-const educationTitle = homeContent?.educationTitle || "Education Timeline";
-const educationItems =
-  homeContent?.educationTimeline && homeContent.educationTimeline.length > 0
-    ? homeContent.educationTimeline
-    : DEFAULT_EDUCATION;
-
-const BADGE_CLASSES: Record<NonNullable<EducationBadge["tone"]>, string> = {
-  lime: "bg-lime-400/10 text-lime-400 ring-lime-400/20",
-  red: "bg-lime-400/10 text-red-400 ring-red-400/20",
-  zinc: "bg-zinc-800/50 text-zinc-500 ring-zinc-700",
-};
+const projects = (showcaseProjects.length > 0 ? showcaseProjects : allProjects).slice(0, 4);
+const recentPosts = posts.slice(0, 6);
 ---
 
-<Layout
+<BaseLayout
   title={seo.title}
   desc={seo.desc}
   keywords={seo.keywords}
@@ -92,185 +52,114 @@ const BADGE_CLASSES: Record<NonNullable<EducationBadge["tone"]>, string> = {
   noIndex={seo.noIndex}
   twitterCard={seo.twitterCard}
 >
-  <!-- for the bs people -->
-  <div slot="no-bs-zone" class="w-full flex flex-col gap-6 md:px-6">
-    <ScramblingTitle
-      heading-1
-      fluidOnNewLine={fluidOnNewLine}
-      id="scrambling-title"
-      class="press-start-2p-regular text-lime-400 text-2xl lg:text-3xl mt-4"
-      data-fixed-title={fixedTitle}
-      data-fluid-title={fluidTitles && fluidTitles.length > 0 ? fluidTitles : undefined}
-      run-infinite={runInfinite}
-      run-delay={runDelay}
-    />
-    <div class="prose prose-invert max-w-none text-zinc-300 leading-loose">
+  <!-- Overview / Intro -->
+  <section class="pb-9">
+    <h1 class="editorial-h1 serif text-[clamp(1.45rem,2.5vw,1.95rem)] text-[var(--ink)] leading-[1.38] m-0">
+      {headline}
+    </h1>
+
+    <div class="editorial-body editorial-prose max-w-[62ch] text-[var(--muted)] text-[0.94rem] mt-4">
       {bioParsed ? (
-        <div class="aboutme [&_strong]:text-lime-400 [&_b]:text-lime-400 [&_a]:text-lime-400">
-          <BlockRenderer segments={bioParsed.segments} />
-        </div>
+        <BlockRenderer segments={bioParsed.segments} />
       ) : (
-        <p class="aboutme">
-          You’ve found my corner of the internet. I’m Tausif — a <b
-            class="text-lime-400">software engineer</b
-          > I share my thoughts, insights, projects and sometimes a philosophical rant,
-          welcome to my oasis!
-          <br />
-          If you’re looking for someone to help bring your ideas to life, take a look
-          at my
-          <a href="/projects" class="text-lime-400">projects</a>
-          for a glimpse of what I build. And if you’d like to understand how I think,
-          check out my
-          <a href="/blog" class="text-lime-400">blog</a>.
-          <br />
-          Want to connect? Reach out via email —
-          <a
-            href="mailto:connect.tausifalam@outlook.com?subject=[FromWebsite]:[Please add your subject here]"
-            class="text-lime-400"
-          >
-            click here
-          </a>
+        <p class="m-0">
+          I’m Tausif — a backend-focused software engineer working with Node.js, PostgreSQL, and
+          distributed systems. Here I archive the tools I’ve{" "}
+          <a href="/projects">made</a> and the engineering notes I’ve{" "}
+          <a href="/blog">written</a>.
         </p>
       )}
-      <ProjectShowcase />
-      <!-- Skills (in my forge) -->
-      <div class="skill-heading flex flex-row items-center gap-4 my-8">
-        <Image
-          src={swissKnife}
-          alt="Anvil"
-          format="webp"
-          width="48"
-          height="48"
-          class="m-0! shrink-0"
-        />
-        <h2
-          class="m-0! text-2xl font-extrabold text-white leading-none tracking-wider capitalize"
-        >
-          The Skill Forge
-        </h2>
-      </div>
-      <Terminal
-        user="tausif"
-        host="forge"
-        path="~/skills"
-        command="fetch skills"
-        data={[
-          { label: "Frontend", value: "Astro, HTML, CSS" },
-          { label: "Backend", value: "Node.js (JavaScript, TypeScript)" },
-          { label: "Databases", value: "PostgreSQL, MySQL" },
-          { label: "Languages", value: "JavaScript, TypeScript, C" },
-          { label: "Tools", value: "Git, Postman, Bruno" },
-          {
-            label: "AI",
-            value: "Prompt Engineering, AI-assisted development",
-          },
-        ]}
-      />
-      <!-- Education timeline -->
-      <p class="mt-8">
-        <span class="bg-lime-400 text-stone-900 px-2 font-bold"
-          >{educationTitle}</span
-        >
-      </p>
+    </div>
+  </section>
 
-      <ul
-        class="relative border-l border-zinc-700 ml-3 md:ml-4 mt-6 mb-4 list-none p-0"
+  <!-- Made (Projects) -->
+  <section class="pt-8 pb-2 border-t border-[var(--line)]">
+    <div class="mono text-[0.72rem] uppercase tracking-[0.08em] text-[var(--muted)] flex items-center justify-between mb-4.5">
+      <span class="inline-flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)]"></span>
+        <span>Made</span>
+      </span>
+      <a
+        href="/projects"
+        class="hover:text-[var(--accent)] no-underline transition-colors text-[var(--muted)]"
       >
-        {educationItems.map((item, idx) => {
-          const isLast = idx === educationItems.length - 1;
-          if (item.isCurrent) {
-            return (
-              <li class={`${isLast ? "pb-6" : "mb-10"} ml-8 relative p-0 m-0`}>
-                <span
-                  class="absolute flex items-center justify-center w-4 h-4 rounded-full -left-[40px] top-1 bg-black ring-4 ring-black z-10"
-                >
-                  <span
-                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-60"
-                  ></span>
-                  <span class="relative inline-flex rounded-full h-2 w-2 bg-lime-400"
-                  ></span>
+        {String(projects.length).padStart(2, "0")} Projects · All →
+      </a>
+    </div>
+
+    {projects.length > 0 ? (
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {projects.map((project) => (
+          <a
+            href={`/project/${project.slug}`}
+            class="group flex flex-col justify-between p-[1.15rem] rounded-[8px] border border-[var(--line)] bg-[var(--surface)]/45 hover:bg-[var(--surface)] hover:border-[var(--accent)] transition-all no-underline"
+          >
+            <div>
+              <div class="flex items-baseline justify-between gap-2 mb-2">
+                <strong class="text-[0.96rem] font-semibold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+                  {project.title}
+                </strong>
+                <span class="mono text-[0.76rem] text-[var(--muted)] group-hover:text-[var(--accent-2)] transition-colors shrink-0">
+                  {project.version ? `v${project.version}` : project.tags[0] || ""} ↗
                 </span>
-
-                <div class="flex flex-col gap-1 -mt-1.5">
-                  {item.period && (
-                    <time
-                      class="mb-1 text-xs font-mono font-normal leading-none text-lime-400/80"
-                    >
-                      {item.period}
-                    </time>
-                  )}
-                  <h3 class="text-lg font-bold text-white m-0">
-                    {item.title}
-                  </h3>
-                  {(item.institution || item.location) && (
-                    <p class="mb-2 text-base font-normal text-zinc-400 m-0">
-                      {item.institution}
-                      {item.institution && item.location && <br />}
-                      {item.location}
-                    </p>
-                  )}
-                  {item.badges && item.badges.length > 0 && (
-                    <div class="mt-1 flex flex-wrap gap-1.5">
-                      {item.badges.map((badge) => (
-                        <span
-                          class={`inline-flex items-center rounded-sm px-2 py-1 text-xs font-mono font-medium ring-1 ring-inset ${BADGE_CLASSES[badge.tone || "lime"]}`}
-                        >
-                          {badge.label}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </li>
-            );
-          }
-
-          return (
-            <li class={`${isLast ? "pb-6" : "mb-10"} ml-8 relative p-0 m-0`}>
-              <span
-                class="absolute flex items-center justify-center w-3 h-3 rounded-full -left-[38px] top-1.5 bg-black ring-4 ring-black z-10"
-              >
-                <span
-                  class="relative inline-flex rounded-full h-1.5 w-1.5 bg-zinc-600"
-                ></span>
-              </span>
-
-              <div class="flex flex-col gap-1 -mt-1">
-                {item.period && (
-                  <time class="text-xs font-mono text-zinc-500">
-                    {item.period}
-                  </time>
-                )}
-                <p class="text-sm font-mono italic text-zinc-600 m-0">
-                  {item.title}
-                </p>
-                {(item.institution || item.location) && (
-                  <p class="text-xs font-normal text-zinc-500 m-0">
-                    {[item.institution, item.location].filter(Boolean).join(" • ")}
-                  </p>
-                )}
-                {item.badges && item.badges.length > 0 && (
-                  <div class="mt-1 flex flex-wrap gap-1.5">
-                    {item.badges.map((badge) => (
-                      <span
-                        class={`inline-flex items-center rounded-sm px-2 py-1 text-xs font-mono ring-1 ring-inset ${BADGE_CLASSES[badge.tone || "zinc"]}`}
-                      >
-                        {badge.label}
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
+              <p class="text-[0.85rem] text-[var(--muted)] line-clamp-2 m-0 leading-[1.55]">
+                {project.description}
+              </p>
+            </div>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <div class="rounded-[8px] border border-dashed border-[var(--line)] px-5 py-6 mono text-xs text-[var(--muted)]">
+        Projects coming soon.
+      </div>
+    )}
+  </section>
+
+  <!-- Thought (Writing) -->
+  <section class="pt-8 mt-10 border-t border-[var(--line)]">
+    <div class="mono text-[0.72rem] uppercase tracking-[0.08em] text-[var(--muted)] flex items-center justify-between mb-4.5">
+      <span class="inline-flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-2)]"></span>
+        <span>Thought</span>
+      </span>
+      <a
+        href="/blog"
+        class="hover:text-[var(--accent)] no-underline transition-colors text-[var(--muted)]"
+      >
+        Essays & Notes · All →
+      </a>
+    </div>
+
+    {recentPosts.length > 0 ? (
+      <ul class="m-0 p-0 list-none border-t border-[var(--line)]">
+        {recentPosts.map((post) => {
+          const dateStr = post.pubDate.toLocaleDateString("en-US", {
+            month: "short",
+            year: "numeric",
+          });
+          return (
+            <li class="border-b border-[var(--line)]">
+              <a
+                href={`/blog/${post.slug}`}
+                class="group flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4 py-[0.85rem] hover:pl-1.5 hover:text-[var(--accent)] transition-all no-underline text-[var(--ink)]"
+              >
+                <span class="text-[0.95rem] font-medium group-hover:text-[var(--accent)] transition-colors">
+                  {post.title}
+                </span>
+                <span class="mono text-[0.76rem] text-[var(--muted)] shrink-0 whitespace-nowrap">
+                  <time datetime={post.pubDate.toISOString()}>{dateStr}</time> · {post.readTimeMinutes} min read
+                </span>
+              </a>
             </li>
           );
         })}
-        <!-- Line fade out -->
-        <div
-          class="absolute bottom-0 -left-px w-[3px] h-20 bg-linear-to-t from-[#000000] via-[#000000]/80 to-transparent z-0"
-        >
-        </div>
       </ul>
-    </div>
-  </div>
-  <Featured slot="featuredWidget" />
-</Layout>
+    ) : (
+      <div class="rounded-[8px] border border-dashed border-[var(--line)] px-5 py-6 mono text-xs text-[var(--muted)]">
+        More notes in progress.
+      </div>
+    )}
+  </section>
+</BaseLayout>

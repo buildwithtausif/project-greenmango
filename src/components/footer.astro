@@ -1,8 +1,103 @@
 ---
+import type { FooterSocials } from "@lib/cms/types";
+
+interface Props {
+  colophonText?: string;
+  enableRss?: boolean;
+  socials?: FooterSocials;
+}
+
+const {
+  colophonText = "bycsx · CC BY-NC-SA 4.0",
+  enableRss = true,
+  socials = {},
+} = Astro.props;
+
+const mailHref = socials.email
+  ? socials.email.startsWith("mailto:")
+    ? socials.email
+    : `mailto:${socials.email}`
+  : undefined;
 ---
-<span id="footer" class="flex flex-col justify-center items-center text-zinc-500 text-sm mt-10">
-    <span class="flex flex-col items-center">
-        <span>Made for love of the internet</span>
+
+<footer
+  id="footer"
+  class="mt-14 pt-6 pb-12 border-t border-[var(--line)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+>
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.84rem] text-[var(--ink)]">
+    {socials.github && (
+      <a
+        href={socials.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hover:text-[var(--accent)] no-underline transition-colors text-inherit"
+      >
+        GitHub
+      </a>
+    )}
+    {socials.linkedin && (
+      <a
+        href={socials.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hover:text-[var(--accent)] no-underline transition-colors text-inherit"
+      >
+        LinkedIn
+      </a>
+    )}
+    {socials.x && (
+      <a
+        href={socials.x}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hover:text-[var(--accent)] no-underline transition-colors text-inherit"
+      >
+        X
+      </a>
+    )}
+    {mailHref && (
+      <a
+        href={mailHref}
+        class="hover:text-[var(--accent)] no-underline transition-colors text-inherit"
+      >
+        Email
+      </a>
+    )}
+    {enableRss && (
+      <a
+        href="/rss.xml"
+        class="hover:text-[var(--accent)] no-underline transition-colors text-inherit"
+      >
+        RSS
+      </a>
+    )}
+  </div>
+
+  <div class="flex flex-wrap items-center gap-4">
+    <button
+      type="button"
+      id="footer-shortcuts-trigger"
+      class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--line)] bg-transparent text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--surface)] transition-colors cursor-pointer font-mono text-[0.72rem]"
+    >
+      Press ? for shortcuts
+    </button>
+    <span class="mono text-[0.76rem] text-[var(--muted)]">
+      {colophonText}
     </span>
-    <span class="text-zinc-500 text-sm">Open content · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="underline" target="_blank" referrerpolicy="no-referrer">CC BY-NC-SA 4.0</a></span>
-</span>
+  </div>
+</footer>
+
+<script is:inline>
+  (function () {
+    function bindShortcutBtn() {
+      var btn = document.getElementById("footer-shortcuts-trigger");
+      if (!btn || btn.dataset.bound === "true") return;
+      btn.dataset.bound = "true";
+      btn.addEventListener("click", function () {
+        window.dispatchEvent(new CustomEvent("studio:open-shortcuts"));
+      });
+    }
+    bindShortcutBtn();
+    document.addEventListener("astro:page-load", bindShortcutBtn);
+  })();
+</script>

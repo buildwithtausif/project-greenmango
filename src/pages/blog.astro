@@ -1,7 +1,7 @@
 ---
-import BlogLayout from "@layouts/blogLayout.astro";
+import BaseLayout from "@layouts/BaseLayout.astro";
 import UpsideDown from "@components/UpsideDown.astro";
-import { Check, Folder } from "lucide-react";
+import BlogFilterIndex, { type SerializedBlogPost } from "@components/BlogFilterIndex";
 import { getAllBlogSummaries, getSiteSeoSettings } from "@lib/cms/queries";
 import { resolveCmsSeo } from "@utils/seoConfig";
 import { setEdgeCacheHeaders } from "@utils/cache";
@@ -15,21 +15,20 @@ const [posts, siteSettings] = await Promise.all([
 ]);
 
 const seo = resolveCmsSeo("/blog", { type: "website" }, siteSettings?.blogIndexSeo);
-const articleCount = posts.length;
 
-const tagsCount = posts.reduce((acc, post) => {
-  if (post.tags) {
-    post.tags.forEach((tag) => {
-      acc[tag] = (acc[tag] || 0) + 1;
-    });
-  }
-  return acc;
-}, {} as Record<string, number>);
-
-const sortedTags = Object.entries(tagsCount).sort((a, b) => a[0].localeCompare(b[0]));
+const serializedPosts: SerializedBlogPost[] = posts.map((post) => ({
+  id: post.id,
+  title: post.title,
+  slug: post.slug,
+  description: post.description,
+  tags: post.tags,
+  format: post.format,
+  pubDateIso: post.pubDate.toISOString(),
+  readTimeMinutes: post.readTimeMinutes,
+}));
 ---
 
-<BlogLayout
+<BaseLayout
   title={seo.title}
   desc={seo.desc}
   keywords={seo.keywords}
@@ -39,149 +38,26 @@ const sortedTags = Object.entries(tagsCount).sort((a, b) => a[0].localeCompare(b
   noIndex={seo.noIndex}
   twitterCard={seo.twitterCard}
 >
+  <header class="pb-6 mb-6 border-b border-[var(--line)]">
+    <p class="mono text-xs uppercase tracking-wider text-[var(--accent)] mb-2">
+      Index
+    </p>
+    <div class="flex items-baseline justify-between gap-4">
+      <h1 class="editorial-h1 serif text-3xl sm:text-4xl text-[var(--ink)] m-0">
+        Thought
+      </h1>
+      <span class="mono text-xs text-[var(--muted)]">
+        {posts.length} {posts.length === 1 ? "entry" : "entries"}
+      </span>
+    </div>
+    <p class="editorial-body text-sm text-[var(--muted)] mt-2 mb-0 max-w-xl">
+      Essays, rough notes, and build logs on systems, backend craft, and software design.
+    </p>
+  </header>
+
   {posts.length === 0 ? (
     <UpsideDown type="posts" />
   ) : (
-  <div class="max-w-310 mx-auto px-4 sm:px-6 lg:px-8 mt-12 mb-24 font-sans text-neutral-300">
-    
-    {/* Header row */}
-    <div class="mb-5 flex items-start">
-      <h1 class="text-6xl md:text-[5.5rem] font-normal tracking-tight text-neutral-100 capitalize">
-        Blogs
-      </h1>
-      <sup class="text-sm md:text-lg font-normal mt-3 ml-2 text-neutral-400">(<span id="article-count">{articleCount}</span>)</sup>
-    </div>
-
-    {/* Top Border Line */}
-    <div class="border-t border-[#333]"></div>
-
-    {/* Desktop Grid Headers */}
-    <div class="hidden md:grid grid-cols-[250px_150px_1fr] lg:grid-cols-[280px_150px_1fr] gap-6 text-[10px] sm:text-xs tracking-wider text-neutral-400 uppercase">
-      <div class="py-3">/ Filters</div>
-      <div class="py-3">/ Date</div>
-      <div class="py-3">/ Name</div>
-    </div>
-    
-    {/* Mobile Filter Header */}
-    <div class="md:hidden text-[10px] tracking-wider text-neutral-400 py-3 uppercase">
-      / Filters
-    </div>
-
-    {/* Inner divider border (separates headers from content) */}
-    <div class="border-t border-[#333]"></div>
-
-    {/* Main Content Grid */}
-    <div class="flex flex-col md:grid md:grid-cols-[250px_150px_1fr] lg:grid-cols-[280px_150px_1fr] md:gap-6 mt-0">
-      
-      {/* Left Sidebar: Filters */}
-      <div class="md:col-span-1 shrink-0">
-        {/* Desktop/Mobile Container */}
-        <div class="flex flex-row md:flex-col items-center md:items-start border-b md:border-b-0 border-[#333] pt-4 md:pt-4 pb-4 md:pb-0">
-          
-          {/* Folder Header */}
-          <div class="flex items-center text-neutral-200 text-[15px] md:text-sm md:mb-5 font-normal tracking-wide shrink-0 border-r border-[#333] md:border-r-0 pr-5 md:pr-0 mr-5 md:mr-0 h-full">
-            <Folder size={15} strokeWidth={3.5}/> <span class="ml-2">Topics</span>
-          </div>
-
-          {/* Filter list */}
-          <div class="flex flex-row md:flex-col overflow-x-auto md:overflow-visible gap-6 md:gap-2.5 scrollbar-hide w-full text-[14px] md:text-[13px] text-neutral-400 md:text-neutral-500 font-normal md:font-light">
-            {sortedTags.map(([tag, count]) => (
-              <label class="flex items-center cursor-pointer group shrink-0 w-auto">
-                <input type="checkbox" value={tag.toLowerCase()} class="hidden peer tag-filter" />
-                <div class="hidden md:flex items-center justify-center w-3.5 h-3.5 border border-[#444] rounded-[3px] mr-2 shrink-0 group-hover:border-[#666] transition-colors peer-checked:border-neutral-400 text-transparent peer-checked:text-neutral-300">
-                  <Check size={10} strokeWidth={3.5} />
-                </div>
-                <span class="group-hover:text-neutral-200 font-normal transition-colors peer-checked:bg-lime-400 peer-checked:text-stone-900 peer-checked:font-medium capitalize">{tag} ({count})</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Right Area: Articles List */}
-      <div class="md:col-span-2 col-span-1 flex flex-col pt-0 md:pt-0" id="articles-list">
-        {posts.map((post) => (
-          <a 
-            href={`/blog/${post.slug}`} 
-            class="article-card group block border-b border-[#333] last:border-b-0 hover:bg-white/2 transition-colors relative px-2 -mx-2 md:mx-0 md:px-0"
-            data-tags={post.tags.map(t => t.toLowerCase()).join(',')}
-          >
-            
-            {/* Desktop Layout */}
-            <div class="hidden md:grid grid-cols-[150px_1fr] gap-6 items-center py-5">
-              
-              {/* Date & Reading Time */}
-              <div class="text-[13px] text-neutral-300 font-mono tracking-tight flex items-center h-full">
-                {/* White square bullet */}
-                <div class="w-1.25 h-1.25 bg-neutral-300 mr-2.5 shrink-0"></div>
-                {post.pubDate.toISOString().split('T')[0].replace(/-/g, '.')} <br/> {post.readTimeMinutes} min read
-              </div>
-
-              {/* Title */}
-              <div class="text-[19px] lg:text-[21px] text-neutral-200 font-normal tracking-tight pr-6 relative transition-transform duration-300 group-hover:translate-x-1 font-sans">
-                {post.title}
-              </div>
-            </div>
-
-            {/* Mobile Layout */}
-            <div class="md:hidden flex flex-col py-4 relative group-hover:bg-white/2 px-1">
-              {/* Date & Reading Time */}
-              <div class="text-[11px] text-neutral-300 font-mono tracking-tighter flex items-center mb-1.5">
-                <div class="w-1.5 h-1.5 bg-neutral-300 mr-2 shrink-0"></div>
-                {post.pubDate.toISOString().split('T')[0].replace(/-/g, '.')} &nbsp;&bull;&nbsp; {post.readTimeMinutes} min read
-              </div>
-              
-              {/* Title */}
-              <div class="text-[18px] text-neutral-100 font-normal leading-tight pr-8">
-                {post.title}
-              </div>
-            </div>
-          </a>
-        ))}
-      </div>
-      
-    </div>
-  </div>
+    <BlogFilterIndex client:load posts={serializedPosts} />
   )}
-</BlogLayout>
-
-<script>
-  function setupBlogTagFilter() {
-    const filters = document.querySelectorAll('.tag-filter');
-    const articles = document.querySelectorAll('.article-card');
-    const countSpan = document.getElementById('article-count');
-
-    filters.forEach(filter => {
-      const input = filter as HTMLInputElement;
-      if (input.dataset.filterBound === 'true') return;
-      input.dataset.filterBound = 'true';
-
-      input.addEventListener('change', () => {
-        const selectedTags = Array.from(filters)
-          .filter(f => (f as HTMLInputElement).checked)
-          .map(f => (f as HTMLInputElement).value);
-
-        let visibleCount = 0;
-
-        articles.forEach(article => {
-          const articleTags = (article.getAttribute('data-tags') || '').split(',');
-          const isVisible = selectedTags.length === 0 || selectedTags.some(tag => articleTags.includes(tag));
-
-          if (isVisible) {
-            (article as HTMLElement).style.display = '';
-            visibleCount++;
-          } else {
-            (article as HTMLElement).style.display = 'none';
-          }
-        });
-
-        if (countSpan) {
-          countSpan.textContent = visibleCount.toString();
-        }
-      });
-    });
-  }
-
-  setupBlogTagFilter();
-  document.addEventListener('astro:page-load', setupBlogTagFilter);
-</script>
+</BaseLayout>

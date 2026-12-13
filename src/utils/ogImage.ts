@@ -1,156 +1,382 @@
-import sharp from "sharp";
+import fs from "node:fs";
+import path from "node:path";
+import satori, { type Font } from "satori";
+import { Resvg } from "@resvg/resvg-js";
 
-function escapeXml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-function wrapText(text: string, maxCharsPerLine: number = 32): string[] {
-  const words = text.split(" ");
-  const lines: string[] = [];
-  let currentLine = "";
-
-  for (const word of words) {
-    if ((currentLine + " " + word).trim().length <= maxCharsPerLine) {
-      currentLine = (currentLine + " " + word).trim();
-    } else {
-      if (currentLine) lines.push(currentLine);
-      currentLine = word;
-    }
-  }
-  if (currentLine) lines.push(currentLine);
-  return lines;
-}
-
-interface OGImageOptions {
+export interface OGImageOptions {
   title: string;
   description?: string;
   category?: string;
   path?: string;
   tags?: string[];
   ctaText?: string;
+  date?: string;
+  readTimeMinutes?: number;
 }
 
-export function generateOGSvg(options: OGImageOptions): string {
-  const {
-    title,
-    description = "",
-    category = "ARTICLE",
-    path = "blog",
-    tags = [],
-    ctaText = "READ ARTICLE ↗",
-  } = options;
+let cachedFonts: Font[] | null = null;
+let cachedLogoDataUri: string | null = null;
 
-  const escapedDomain = escapeXml(path ? `buildwithtausif.in / ${path}` : "buildwithtausif.in");
-  const escapedCategory = escapeXml(`[ ${category.toUpperCase()} ]`);
-  const escapedCta = escapeXml(`[ ${ctaText} ]`);
+function readFirstExisting(candidates: string[]): Buffer {
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      return fs.readFileSync(p);
+    }
+  }
+  throw new Error(`Required OG asset not found in candidates: ${candidates.join(", ")}`);
+}
 
-  // Title wrapping & font size calculation
-  const titleLines = wrapText(title, title.length > 30 ? 28 : 34).slice(0, 3);
-  const titleFontSize = titleLines.length >= 3 ? 48 : titleLines.length === 2 ? 56 : 64;
-  const titleLineHeight = titleFontSize * 1.25;
+function getFonts(): Font[] {
+  if (cachedFonts) return cachedFonts;
 
-  // Description wrapping
-  const descLines = description ? wrapText(description, 50).slice(0, 2) : [];
-  const descFontSize = 22;
-  const descLineHeight = 32;
+  const cwd = process.cwd();
+  const load = (file: string, pkgSubPath: string) =>
+    readFirstExisting([
+      path.join(cwd, "src", "res", "fonts", file),
+      path.join(cwd, "node_modules", pkgSubPath, file),
+    ]);
 
-  // Vertical positioning calculation
-  const totalContentHeight = (titleLines.length * titleLineHeight) + (descLines.length > 0 ? (descLines.length * descLineHeight + 24) : 0);
-  const startY = Math.max(220, 320 - (totalContentHeight / 2) + 20);
+  cachedFonts = [
+    {
+      name: "Newsreader",
+      data: load("newsreader-latin-400-normal.woff", "@fontsource/newsreader/files"),
+      weight: 400,
+      style: "normal",
+    },
+    {
+      name: "Newsreader",
+      data: load("newsreader-latin-500-normal.woff", "@fontsource/newsreader/files"),
+      weight: 500,
+      style: "normal",
+    },
+    {
+      name: "IBM Plex Mono",
+      data: load("ibm-plex-mono-latin-400-normal.woff", "@fontsource/ibm-plex-mono/files"),
+      weight: 400,
+      style: "normal",
+    },
+    {
+      name: "IBM Plex Mono",
+      data: load("ibm-plex-mono-latin-500-normal.woff", "@fontsource/ibm-plex-mono/files"),
+      weight: 500,
+      style: "normal",
+    },
+  ];
 
-  const titleTspans = titleLines
-    .map((line, i) => `<tspan x="80" dy="${i === 0 ? 0 : titleLineHeight}">${escapeXml(line)}</tspan>`)
-    .join("");
+  return cachedFonts;
+}
 
-  const descStartY = startY + (titleLines.length - 1) * titleLineHeight + 40;
-  const descTspans = descLines
-    .map((line, i) => `<tspan x="80" dy="${i === 0 ? 0 : descLineHeight}">${escapeXml(line)}</tspan>`)
-    .join("");
+function getLogoDataUri(): string | null {
+  if (cachedLogoDataUri) return cachedLogoDataUri;
 
-  // Tags
-  const formattedTags = tags.slice(0, 3).map(t => `#${escapeXml(t.replace(/^#/, ""))}`).join("    ");
+  const cwd = process.cwd();
+  const candidates = [
+    path.join(cwd, "public", "withbgtxt.svg"),
+    path.join(cwd, "dist", "client", "withbgtxt.svg"),
+  ];
 
-  return `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bgGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f1115" />
-      <stop offset="100%" stop-color="#070708" />
-    </linearGradient>
-    <linearGradient id="cardBorder" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#3f3f46" stop-opacity="0.8" />
-      <stop offset="50%" stop-color="#27272a" stop-opacity="0.4" />
-      <stop offset="100%" stop-color="#a3e635" stop-opacity="0.3" />
-    </linearGradient>
-    <radialGradient id="cornerGlow" cx="100%" cy="0%" r="60%">
-      <stop offset="0%" stop-color="#a3e635" stop-opacity="0.12" />
-      <stop offset="100%" stop-color="#a3e635" stop-opacity="0" />
-    </radialGradient>
-  </defs>
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      const svgBuffer = fs.readFileSync(p);
+      const rendered = new Resvg(svgBuffer, {
+        fitTo: { mode: "width", value: 160 },
+      }).render();
+      cachedLogoDataUri = `data:image/png;base64,${Buffer.from(rendered.asPng()).toString("base64")}`;
+      return cachedLogoDataUri;
+    }
+  }
+  return null;
+}
 
-  <!-- Background Base -->
-  <rect width="1200" height="630" fill="#070708" />
-
-  <!-- Outer Card Frame with subtle ambient glow -->
-  <rect x="44" y="44" width="1112" height="542" rx="14" fill="url(#bgGlow)" stroke="url(#cardBorder)" stroke-width="1.5" />
-  <rect x="44" y="44" width="1112" height="542" rx="14" fill="url(#cornerGlow)" />
-
-  <!-- Corner Brackets Detail (Retro Terminal Feel) -->
-  <path d="M 44 64 L 44 44 L 64 44" fill="none" stroke="#a3e635" stroke-width="2" />
-  <path d="M 1156 64 L 1156 44 L 1136 44" fill="none" stroke="#a3e635" stroke-width="2" />
-  <path d="M 44 566 L 44 586 L 64 586" fill="none" stroke="#a3e635" stroke-width="2" />
-  <path d="M 1156 566 L 1156 586 L 1136 586" fill="none" stroke="#a3e635" stroke-width="2" />
-
-  <!-- Header Row: Brand Lime Square + Domain -->
-  <rect x="80" y="82" width="34" height="34" rx="4" fill="#a3e635" />
-  <text x="128" y="106" fill="#f4f4f5" font-family="monospace, 'Courier New', Courier" font-size="22" font-weight="700" letter-spacing="0.5">${escapedDomain}</text>
-
-  <!-- Top Right Category Badge -->
-  <text x="1116" y="106" fill="#a3e635" font-family="monospace, 'Courier New', Courier" font-size="16" font-weight="700" text-anchor="end" letter-spacing="1.5">${escapedCategory}</text>
-
-  <!-- Horizontal Divider -->
-  <line x1="80" y1="140" x2="1116" y2="140" stroke="#27272a" stroke-width="1" />
-
-  <!-- Main Title -->
-  <text x="80" y="${startY}" fill="#ffffff" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="${titleFontSize}" font-weight="800" letter-spacing="-0.5">
-    ${titleTspans}
-  </text>
-
-  <!-- Subtitle / Excerpt -->
-  ${descLines.length > 0 ? `
-  <text x="80" y="${descStartY}" fill="#a1a1aa" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="${descFontSize}" font-weight="400">
-    ${descTspans}
-  </text>` : ""}
-
-  <!-- Bottom Divider -->
-  <line x1="80" y1="480" x2="1116" y2="480" stroke="#27272a" stroke-width="1" />
-
-  <!-- Bottom Row: Focus Tags on Left -->
-  ${formattedTags ? `
-  <text x="80" y="524" fill="#71717a" font-family="monospace, 'Courier New', Courier" font-size="18" font-weight="600">
-    ${formattedTags}
-  </text>` : `
-  <text x="80" y="524" fill="#71717a" font-family="monospace, 'Courier New', Courier" font-size="18" font-weight="600">
-    Tausif Alam &bull; buildwithtausif.in
-  </text>`}
-
-  <!-- Bottom Right: Retro Dock CTA Button -->
-  <g transform="translate(${1116 - (ctaText.length * 11 + 60)}, 498)">
-    <rect width="${ctaText.length * 11 + 60}" height="42" rx="6" fill="#141518" stroke="#a3e635" stroke-width="1.5" />
-    <text x="${(ctaText.length * 11 + 60) / 2}" y="27" fill="#a3e635" font-family="monospace, 'Courier New', Courier" font-size="15" font-weight="800" text-anchor="middle" letter-spacing="1">
-      ${escapedCta}
-    </text>
-  </g>
-</svg>`;
+function truncateText(text: string, maxLen: number): string {
+  const clean = text.trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
 export async function renderOGImage(options: OGImageOptions): Promise<Buffer> {
-  const svg = generateOGSvg(options);
-  return sharp(Buffer.from(svg))
-    .png({ quality: 90, compressionLevel: 8 })
-    .toBuffer();
+  const {
+    title,
+    description = "",
+    category = "WRITING",
+    path: routePath = "",
+    tags = [],
+    date,
+    readTimeMinutes,
+  } = options;
+
+  const fonts = getFonts();
+  const logoUri = getLogoDataUri();
+
+  const headerLocation = routePath ? `bycsx / ${routePath}` : "bycsx";
+  const displayTitle = truncateText(title, 96);
+  const displayDesc = description ? truncateText(description, 155) : "";
+  const titleSize = displayTitle.length > 56 ? 48 : displayTitle.length > 36 ? 56 : 64;
+
+  const metaParts: string[] = ["bycsx"];
+  if (date) metaParts.push(date);
+  if (typeof readTimeMinutes === "number" && readTimeMinutes > 0) {
+    metaParts.push(`${readTimeMinutes} min read`);
+  }
+
+  const displayTags = tags
+    .slice(0, 3)
+    .map((t) => `#${t.replace(/^#/, "")}`)
+    .join("   ");
+
+  const element: any = {
+    type: "div",
+    props: {
+      style: {
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        backgroundColor: "#080710",
+        padding: "36px",
+        fontFamily: "Newsreader",
+        color: "#F5F3F8",
+      },
+      children: {
+        type: "div",
+        props: {
+          style: {
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            flexDirection: "row",
+            border: "1px solid #2A224A",
+            backgroundColor: "#110F22",
+          },
+          children: [
+            // Palette accent stripe on left edge (True Azure -> Indigo Bloom -> Hot Pink -> Lime Cream)
+            {
+              type: "div",
+              props: {
+                style: {
+                  width: "10px",
+                  height: "100%",
+                  display: "flex",
+                  background: "linear-gradient(180deg, #1800AE 0%, #5F3EB6 38%, #F369B7 72%, #C2F774 100%)",
+                  flexShrink: 0,
+                },
+              },
+            },
+            // Main editorial card interior
+            {
+              type: "div",
+              props: {
+                style: {
+                  flex: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  padding: "46px 54px",
+                },
+                children: [
+                  // Top bar: brand lockup + section badge
+                  {
+                    type: "div",
+                    props: {
+                      style: {
+                        display: "flex",
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        paddingBottom: "24px",
+                        borderBottom: "1px solid #2A224A",
+                      },
+                      children: [
+                        {
+                          type: "div",
+                          props: {
+                            style: {
+                              display: "flex",
+                              flexDirection: "row",
+                              alignItems: "center",
+                              gap: "18px",
+                            },
+                            children: [
+                              ...(logoUri
+                                ? [
+                                    {
+                                      type: "img",
+                                      props: {
+                                        src: logoUri,
+                                        width: 58,
+                                        height: 58,
+                                        style: {
+                                          borderRadius: "6px",
+                                          border: "1px solid #5F3EB6",
+                                        },
+                                      },
+                                    },
+                                  ]
+                                : []),
+                              {
+                                type: "div",
+                                props: {
+                                  style: {
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: "4px",
+                                  },
+                                  children: [
+                                    {
+                                      type: "span",
+                                      props: {
+                                        style: {
+                                          fontFamily: "IBM Plex Mono",
+                                          fontSize: "20px",
+                                          fontWeight: 500,
+                                          color: "#F5F3F8",
+                                        },
+                                        children: headerLocation,
+                                      },
+                                    },
+                                    {
+                                      type: "span",
+                                      props: {
+                                        style: {
+                                          fontFamily: "IBM Plex Mono",
+                                          fontSize: "14px",
+                                          color: "#D1B3BD",
+                                        },
+                                        children: "Tausif Alam · Asymmetric Studio",
+                                      },
+                                    },
+                                  ],
+                                },
+                              },
+                            ],
+                          },
+                        },
+                        {
+                          type: "div",
+                          props: {
+                            style: {
+                              display: "flex",
+                              alignItems: "center",
+                              padding: "6px 14px",
+                              border: "1px solid #5F3EB6",
+                              backgroundColor: "#191532",
+                              borderRadius: "4px",
+                              fontFamily: "IBM Plex Mono",
+                              fontSize: "14px",
+                              fontWeight: 500,
+                              letterSpacing: "0.08em",
+                              color: "#C2F774",
+                            },
+                            children: category.toUpperCase(),
+                          },
+                        },
+                      ],
+                    },
+                  },
+
+                  // Center editorial headline + excerpt
+                  {
+                    type: "div",
+                    props: {
+                      style: {
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "center",
+                        gap: "18px",
+                        paddingTop: "12px",
+                        paddingBottom: "12px",
+                      },
+                      children: [
+                        {
+                          type: "div",
+                          props: {
+                            style: {
+                              display: "flex",
+                              fontFamily: "Newsreader",
+                              fontSize: `${titleSize}px`,
+                              fontWeight: 500,
+                              lineHeight: 1.12,
+                              letterSpacing: "-0.02em",
+                              color: "#F5F3F8",
+                            },
+                            children: displayTitle,
+                          },
+                        },
+                        ...(displayDesc
+                          ? [
+                              {
+                                type: "div",
+                                props: {
+                                  style: {
+                                    display: "flex",
+                                    fontFamily: "IBM Plex Mono",
+                                    fontSize: "18px",
+                                    lineHeight: 1.5,
+                                    color: "#D1B3BD",
+                                  },
+                                  children: displayDesc,
+                                },
+                              },
+                            ]
+                          : []),
+                      ],
+                    },
+                  },
+
+                  // Bottom metadata hairline bar
+                  {
+                    type: "div",
+                    props: {
+                      style: {
+                        display: "flex",
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        paddingTop: "20px",
+                        borderTop: "1px solid #2A224A",
+                        fontFamily: "IBM Plex Mono",
+                        fontSize: "15px",
+                        color: "#D1B3BD",
+                      },
+                      children: [
+                        {
+                          type: "span",
+                          props: {
+                            children: metaParts.join(" · "),
+                          },
+                        },
+                        {
+                          type: "span",
+                          props: {
+                            style: {
+                              color: "#F369B7",
+                            },
+                            children: displayTags || category.toUpperCase(),
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    },
+  };
+
+  const svg = await satori(element, {
+    width: 1200,
+    height: 630,
+    fonts,
+  });
+
+  const png = new Resvg(svg, {
+    fitTo: { mode: "width", value: 1200 },
+  })
+    .render()
+    .asPng();
+
+  return Buffer.from(png);
 }
