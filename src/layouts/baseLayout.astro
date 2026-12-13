@@ -1,9 +1,80 @@
 ---
-import { getSEOForPath } from "@utils/seoConfig";
-const seo = getSEOForPath(Astro.url.pathname);
+import "../styles/fontfamily.css";
+import "../styles/global.css";
+import { ClientRouter } from "astro:transitions";
+import Analytics from "@vercel/analytics/astro";
 import pfp from "@res/images/pfp.webp";
-import { ClientRouter } from 'astro:transitions';
-import Analytics from '@vercel/analytics/astro'
+import Preloader from "@components/Preloader.astro";
+import Footer from "@components/footer.astro";
+import ThemeToggle from "@components/ThemeToggle";
+import KeyboardShortcuts from "@components/KeyboardShortcuts";
+import SmoothScrollIsland from "@components/SmoothScrollIsland";
+import { getResolvedSiteSettings } from "@lib/cms/queries";
+import { getSEOForPath } from "@utils/seoConfig";
+
+const seo = getSEOForPath(Astro.url.pathname);
+const settings = await getResolvedSiteSettings();
+
+interface Props {
+  title?: string;
+  desc?: string;
+  keywords?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  type?: string;
+  canonicalUrl?: string;
+  noIndex?: boolean;
+  twitterCard?: "summary_large_image" | "summary";
+  publishedTime?: string;
+  modifiedTime?: string;
+  authorName?: string;
+}
+
+const {
+  title = seo.title,
+  desc = seo.desc,
+  keywords = seo.keywords,
+  imageUrl = seo.imageUrl,
+  imageAlt,
+  type = "website",
+  canonicalUrl,
+  noIndex = false,
+  twitterCard = seo.twitterCard || "summary_large_image",
+  publishedTime,
+  modifiedTime,
+  authorName,
+} = Astro.props as Props;
+
+const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
+const siteOrigin =
+  Astro.url.origin && Astro.url.origin !== "null"
+    ? Astro.url.origin
+    : Astro.site
+      ? Astro.site.toString()
+      : "https://www.buildwithtausif.in";
+const canonical = canonicalUrl || new URL(currentPath, siteOrigin).toString();
+const ogImageURL = imageUrl
+  ? new URL(imageUrl, siteOrigin).toString()
+  : seo.imageUrl
+    ? new URL(seo.imageUrl, siteOrigin).toString()
+    : undefined;
+
+const hasCustomRail = Astro.slots.has("rail");
+const hasCustomMobileHeader = Astro.slots.has("mobile-header");
+
+function isNavActive(href: string): boolean {
+  if (href === "/") return currentPath === "/";
+  if (href === "/projects") return currentPath === "/projects" || currentPath.startsWith("/project/");
+  if (href === "/blog") return currentPath === "/blog" || currentPath.startsWith("/blog/");
+  return currentPath === href;
+}
+
+const emailHref = settings.footerSocials.email
+  ? settings.footerSocials.email.startsWith("mailto:")
+    ? settings.footerSocials.email
+    : `mailto:${settings.footerSocials.email}`
+  : undefined;
+
 const personSchema = {
   "@context": "https://schema.org",
   "@type": "Person",
@@ -11,34 +82,22 @@ const personSchema = {
   gender: "Male",
   jobTitle: "Software Engineer",
   hasOccupation: [
-    {
-      "@type": "Occupation",
-      name: "Software Engineer",
-    },
-    {
-      "@type": "Occupation",
-      name: "DevOps Engineer",
-    },
-    {
-      "@type": "Occupation",
-      name: "Backend Engineer",
-    }
+    { "@type": "Occupation", name: "Software Engineer" },
+    { "@type": "Occupation", name: "DevOps Engineer" },
+    { "@type": "Occupation", name: "Backend Engineer" },
   ],
   url: "https://buildwithtausif.in",
-  description: `${seo.desc}`,
+  description: desc || seo.desc,
   sameAs: [
     "https://github.com/csxtausif",
     "https://www.linkedin.com/in/buildwithtausif/",
     "https://x.com/csxtausif",
     "https://csxtausif.vercel.app",
-    "https://www.instagram.com/csxtausif/"
+    "https://www.instagram.com/csxtausif/",
   ],
-  alternateName: ["tausif alam", "buildwithtausif", "tausif", "csxtausif"],
+  alternateName: ["tausif alam", "buildwithtausif", "tausif", "csxtausif", "bycsx"],
   nationality: "Indian",
   knowsLanguage: "English, Hindi",
-  knowsAbout: [
-    ""
-  ],
   alumniOf: [
     {
       "@type": "CollegeOrUniversity",
@@ -51,31 +110,333 @@ const personSchema = {
       sameAs: "https://ipu.ac.in/",
     },
   ],
-  image: `${Astro.props.url}${pfp.src}`,
+  image: new URL(pfp.src, siteOrigin).toString(),
 };
 ---
-<Analytics/>
-<!-- Google Tag Manager -->
-<script is:inline>
-  (function (w, d, s, l, i) {
-    w[l] = w[l] || [];
-    w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-    var f = d.getElementsByTagName(s)[0],
-      j = d.createElement(s),
-      dl = l != "dataLayer" ? "&l=" + l : "";
-    j.async = true;
-    j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
-    f.parentNode.insertBefore(j, f);
-  })(window, document, "script", "dataLayer", "GTM-5J5KDXHK");
-</script>
-<!-- End Google Tag Manager -->
-<script
-  type="application/ld+json"
-  set:html={JSON.stringify(personSchema)}
-  is:inline
-/>
-<!-- favicon -->
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="icon" href="/favicon.ico" />
-<link rel="preload" as="image" href="/preloader.svg" />
-<ClientRouter />
+
+<!doctype html>
+<html lang="en" data-theme="obsidian">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+
+    <!-- Synchronous dark theme initializer (prevents FOUC on reload and View Transitions) -->
+    <script is:inline>
+      (function () {
+        var THEME_COLORS = {
+          obsidian: "#080710",
+          bloom: "#0d081d",
+          azure: "#06041c",
+        };
+        function resolveTheme() {
+          try {
+            var saved = localStorage.getItem("theme");
+            return THEME_COLORS[saved] ? saved : "obsidian";
+          } catch (e) {
+            return "obsidian";
+          }
+        }
+        function applyToDoc(doc) {
+          var theme = resolveTheme();
+          doc.documentElement.setAttribute("data-theme", theme);
+          var meta = doc.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute("content", THEME_COLORS[theme] || "#080710");
+          }
+        }
+        applyToDoc(document);
+        if (!window.__studioThemeSwapBound) {
+          window.__studioThemeSwapBound = true;
+          document.addEventListener("astro:before-swap", function (ev) {
+            if (ev && ev.newDocument) {
+              applyToDoc(ev.newDocument);
+            }
+          });
+        }
+      })();
+    </script>
+
+    <meta name="theme-color" content="#080710" />
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap.xml" />
+    {settings.enableRss && (
+      <link
+        rel="alternate"
+        type="application/rss+xml"
+        title={`${settings.brandName} RSS Feed`}
+        href="/rss.xml"
+      />
+    )}
+    {noIndex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={desc} />
+    <meta name="keywords" content={keywords} />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={type} />
+    <meta property="og:locale" content="en_US" />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    {authorName && <meta property="article:author" content={authorName} />}
+    {ogImageURL && <meta property="og:image" content={ogImageURL} />}
+    {ogImageURL && <meta property="og:image:width" content="1200" />}
+    {ogImageURL && <meta property="og:image:height" content="630" />}
+    {ogImageURL && <meta property="og:image:type" content="image/png" />}
+    {ogImageURL && <meta property="og:image:alt" content={imageAlt || title} />}
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content={twitterCard} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={desc} />
+    {ogImageURL && <meta name="twitter:image" content={ogImageURL} />}
+
+    <!-- Favicons -->
+    <link rel="icon" href="/bgnotxt.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/bgnotxt.svg" />
+
+    <!-- Structured Data & Analytics -->
+    <script type="application/ld+json" set:html={JSON.stringify(personSchema)} is:inline />
+    <Analytics />
+    <script is:inline>
+      (function (w, d, s, l, i) {
+        w[l] = w[l] || [];
+        w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+        var f = d.getElementsByTagName(s)[0],
+          j = d.createElement(s),
+          dl = l != "dataLayer" ? "&l=" + l : "";
+        j.async = true;
+        j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
+        f.parentNode.insertBefore(j, f);
+      })(window, document, "script", "dataLayer", "GTM-5J5KDXHK");
+    </script>
+    <ClientRouter />
+  </head>
+
+  <body>
+    <Preloader />
+
+    <noscript>
+      <iframe
+        src="https://www.googletagmanager.com/ns.html?id=GTM-5J5KDXHK"
+        height="0"
+        width="0"
+        style="display:none;visibility:hidden"
+      ></iframe>
+    </noscript>
+
+    <!-- Tablet & Mobile Sticky Header (< 1024px) -->
+    {hasCustomMobileHeader ? (
+      <header class="lg:hidden sticky top-0 z-40 w-full bg-[var(--bg)]/95 backdrop-blur-sm border-b border-[var(--line)]">
+        <slot name="mobile-header" />
+      </header>
+    ) : (
+      <header class="lg:hidden sticky top-0 z-40 w-full bg-[var(--bg)]/95 backdrop-blur-sm border-b border-[var(--line)]">
+        <!-- Top bar: 54px height on mobile, comfortable single row on tablet -->
+        <div class="max-w-[720px] mx-auto px-4 md:px-0 h-[54px] md:h-16 flex items-center justify-between gap-4">
+          <a
+            href="/"
+            class="inline-flex items-center gap-2.5 text-[var(--ink)] no-underline shrink-0 group"
+          >
+            <img
+              src="/notxt.svg"
+              alt={settings.brandName}
+              width="28"
+              height="28"
+              class="w-[28px] h-[28px] shrink-0 block"
+            />
+            <span class="serif text-[1.18rem] font-medium tracking-[-0.02em] text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors leading-none">
+              {settings.brandName}
+            </span>
+          </a>
+
+          <!-- Tablet inline nav (768px - 1023px) -->
+          <nav aria-label="Primary" class="hidden md:flex items-center gap-6">
+            {settings.navItems.map((item) => {
+              const active = isNavActive(item.href);
+              return (
+                <a
+                  href={item.href}
+                  target={item.isExternal ? "_blank" : undefined}
+                  rel={item.isExternal ? "noopener noreferrer" : undefined}
+                  class={`text-[0.88rem] no-underline transition-colors ${
+                    active
+                      ? "text-[var(--accent)] font-medium"
+                      : "text-[var(--muted)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+            <ThemeToggle client:load compact={true} />
+          </nav>
+
+          <!-- Mobile theme toggle (< 768px) -->
+          <div class="flex md:hidden items-center">
+            <ThemeToggle client:load compact={true} />
+          </div>
+        </div>
+
+        <!-- Mobile single-tap wrapped nav row (< 768px) -->
+        <nav
+          aria-label="Mobile navigation"
+          class="md:hidden border-t border-[var(--line)] px-4 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 bg-[var(--bg)]"
+        >
+          {settings.navItems.map((item) => {
+            const active = isNavActive(item.href);
+            return (
+              <a
+                href={item.href}
+                target={item.isExternal ? "_blank" : undefined}
+                rel={item.isExternal ? "noopener noreferrer" : undefined}
+                class={`text-[0.88rem] no-underline py-0.5 transition-colors ${
+                  active
+                    ? "text-[var(--accent)] font-medium"
+                    : "text-[var(--muted)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        <!-- Optional extra header slot -->
+        <slot name="mobile-header-extra" />
+      </header>
+    )}
+
+    <!-- Asymmetric Studio 2-Column Shell -->
+    <div class="studio-shell">
+      <!-- PC Sticky Left Rail (>= 1024px) -->
+      <aside class={`studio-rail ${hasCustomRail ? "article-rail" : ""}`} aria-label="Site sidebar">
+        {hasCustomRail ? (
+          <slot name="rail" />
+        ) : (
+          <>
+            <div>
+              <!-- Brand Lockup -->
+              <div>
+                <a
+                  href="/"
+                  class="inline-flex items-center gap-2.5 no-underline group"
+                >
+                  <img
+                    src="/notxt.svg"
+                    alt={settings.brandName}
+                    width="32"
+                    height="32"
+                    class="w-[32px] h-[32px] shrink-0 block"
+                  />
+                  <span class="serif text-[1.24rem] font-medium tracking-[-0.02em] text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors leading-none">
+                    {settings.brandName}
+                  </span>
+                </a>
+                <p class="mt-3.5 text-[0.86rem] leading-[1.58] text-[var(--muted)] mb-0">
+                  {settings.railBio}
+                </p>
+              </div>
+
+              <!-- Vertical CMS-driven Navigation -->
+              <nav aria-label="Primary navigation" class="mt-8">
+                <ul class="space-y-2 m-0 p-0 list-none">
+                  {settings.navItems.map((item, idx) => {
+                    const active = isNavActive(item.href);
+                    const num = String(idx + 1).padStart(2, "0");
+                    return (
+                      <li>
+                        <a
+                          href={item.href}
+                          target={item.isExternal ? "_blank" : undefined}
+                          rel={item.isExternal ? "noopener noreferrer" : undefined}
+                          class={`inline-flex items-baseline gap-2.5 text-[0.9rem] no-underline py-0.5 transition-colors ${
+                            active
+                              ? "text-[var(--ink)] font-medium"
+                              : "text-[var(--muted)] hover:text-[var(--ink)]"
+                          }`}
+                        >
+                          <span class={`mono text-[0.76rem] ${active ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
+                            {num}
+                          </span>
+                          <span>{item.label}</span>
+                          {item.isExternal && (
+                            <span class="mono text-[11px] text-[var(--muted)]">↗</span>
+                          )}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            </div>
+
+            <!-- Rail Footer Controls -->
+            <div class="pt-6 space-y-3.5">
+              <div>
+                <ThemeToggle client:load />
+              </div>
+
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mono text-[0.76rem] text-[var(--muted)]">
+                {settings.footerSocials.github && (
+                  <a
+                    href={settings.footerSocials.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:text-[var(--accent)] transition-colors no-underline"
+                  >
+                    GH
+                  </a>
+                )}
+                {settings.footerSocials.linkedin && (
+                  <a
+                    href={settings.footerSocials.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:text-[var(--accent)] transition-colors no-underline"
+                  >
+                    LI
+                  </a>
+                )}
+                {settings.footerSocials.x && (
+                  <a
+                    href={settings.footerSocials.x}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:text-[var(--accent)] transition-colors no-underline"
+                  >
+                    X
+                  </a>
+                )}
+                {emailHref && (
+                  <a
+                    href={emailHref}
+                    class="hover:text-[var(--accent)] transition-colors no-underline"
+                  >
+                    Mail
+                  </a>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </aside>
+
+      <!-- Main Stream Column -->
+      <main class="studio-main w-full min-w-0 max-w-[720px] mx-auto lg:max-w-none pt-6 md:pt-8 lg:pt-0">
+        <slot />
+        <Footer
+          colophonText={settings.colophonText}
+          enableRss={settings.enableRss}
+          socials={settings.footerSocials}
+        />
+      </main>
+    </div>
+
+    <KeyboardShortcuts client:idle />
+    <SmoothScrollIsland client:idle />
+  </body>
+</html>
